@@ -1,204 +1,34 @@
-import { useMemo, useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import DashboardHeader from './DashboardHeader';
+import {
+  bloodBankSampleData,
+  formatCompactINR,
+  formatINR,
+  incomeByModuleSampleData,
+  kpiSampleData,
+  kpiSparklineSampleData,
+  medicinesStockSampleData,
+  monthlyExpensesSampleData,
+  recentActivityFieldsSampleData,
+  staffAttendanceSampleData,
+  yearlyFinanceSampleData,
+} from './dashboardSampleData';
 import '../styles/SuperAdminDashboard.css';
 
-const periodOptions = [
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This Week' },
-  { value: 'month', label: 'This Month' },
-];
-
-const dashboardData = {
-  today: {
-    stats: [
-      { id: 'patients', label: 'Total Patients', value: '12,480', meta: '+38 new this month', tone: 'blue', icon: 'patients' },
-      { id: 'doctors', label: 'Total Doctors', value: '86', meta: '6 on duty now', tone: 'teal', icon: 'doctors' },
-      { id: 'staff', label: 'Total Staff', value: '245', meta: '12 departments active', tone: 'indigo', icon: 'staff' },
-      { id: 'appointments', label: "Today's Appointments", value: '128', meta: '+12% vs yesterday', tone: 'orange', icon: 'appointments' },
-      { id: 'opd', label: "Today's OPD Patients", value: '96', meta: '18 awaiting consultation', tone: 'cyan', icon: 'opd' },
-      { id: 'ipd', label: 'Current IPD Patients', value: '54', meta: '8 admissions today', tone: 'rose', icon: 'ipd' },
-      { id: 'beds', label: 'Available Beds', value: '38', meta: 'Out of 120 total beds', tone: 'green', icon: 'beds' },
-      { id: 'revenue', label: "Today's Revenue", value: '₹2,84,500', meta: '+8.4% vs yesterday', tone: 'violet', icon: 'revenue' },
-    ],
-  },
-  week: {
-    stats: [
-      { id: 'patients', label: 'Total Patients', value: '12,480', meta: '+214 new this week', tone: 'blue', icon: 'patients' },
-      { id: 'doctors', label: 'Total Doctors', value: '86', meta: '72 active this week', tone: 'teal', icon: 'doctors' },
-      { id: 'staff', label: 'Total Staff', value: '245', meta: '96% attendance rate', tone: 'indigo', icon: 'staff' },
-      { id: 'appointments', label: "Today's Appointments", value: '128', meta: '864 appointments this week', tone: 'orange', icon: 'appointments' },
-      { id: 'opd', label: "Today's OPD Patients", value: '96', meta: '642 OPD visits this week', tone: 'cyan', icon: 'opd' },
-      { id: 'ipd', label: 'Current IPD Patients', value: '54', meta: '41 admissions this week', tone: 'rose', icon: 'ipd' },
-      { id: 'beds', label: 'Available Beds', value: '38', meta: 'Avg. occupancy 68%', tone: 'green', icon: 'beds' },
-      { id: 'revenue', label: "Today's Revenue", value: '₹2,84,500', meta: '₹17.6L this week', tone: 'violet', icon: 'revenue' },
-    ],
-  },
-  month: {
-    stats: [
-      { id: 'patients', label: 'Total Patients', value: '12,480', meta: '+920 new this month', tone: 'blue', icon: 'patients' },
-      { id: 'doctors', label: 'Total Doctors', value: '86', meta: '4 joined this month', tone: 'teal', icon: 'doctors' },
-      { id: 'staff', label: 'Total Staff', value: '245', meta: '9 new hires this month', tone: 'indigo', icon: 'staff' },
-      { id: 'appointments', label: "Today's Appointments", value: '128', meta: '3,540 appointments this month', tone: 'orange', icon: 'appointments' },
-      { id: 'opd', label: "Today's OPD Patients", value: '96', meta: '2,760 OPD visits this month', tone: 'cyan', icon: 'opd' },
-      { id: 'ipd', label: 'Current IPD Patients', value: '54', meta: '186 admissions this month', tone: 'rose', icon: 'ipd' },
-      { id: 'beds', label: 'Available Beds', value: '38', meta: 'Avg. occupancy 71%', tone: 'green', icon: 'beds' },
-      { id: 'revenue', label: "Today's Revenue", value: '₹2,84,500', meta: '₹74.2L this month', tone: 'violet', icon: 'revenue' },
-    ],
-  },
-};
-
-const statIcons = {
-  patients: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  ),
-  doctors: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-      <path d="M5 20.5c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5" />
-      <path d="M8 11.5v1a4 4 0 0 0 8 0v-1" />
-    </svg>
-  ),
-  staff: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  ),
-  appointments: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M3 10h18" />
-      <path d="m9 16 2 2 4-5" />
-    </svg>
-  ),
-  opd: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 12h6" />
-      <path d="M12 9v6" />
-      <circle cx="12" cy="12" r="9" />
-    </svg>
-  ),
-  ipd: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 4v16" />
-      <path d="M2 8h18a2 2 0 0 1 2 2v10" />
-      <path d="M2 17h20" />
-      <path d="M6 8v9" />
-    </svg>
-  ),
-  beds: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 20v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8" />
-      <path d="M5 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4" />
-      <path d="M3 18h18" />
-    </svg>
-  ),
-  revenue: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16 6h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
-      <path d="M12 2v20" />
-    </svg>
-  ),
-};
-
-const quickActions = [
-  { id: 'new-patient', label: 'New Patient', icon: 'userPlus' },
-  { id: 'book-appointment', label: 'Book Appointment', icon: 'calendar' },
-  { id: 'admit-patient', label: 'Admit Patient', icon: 'bed' },
-  { id: 'pharmacy', label: 'Pharmacy', icon: 'pill' },
-  { id: 'lab-orders', label: 'Lab Orders', icon: 'flask' },
-  { id: 'billing', label: 'Billing', icon: 'receipt' },
-  { id: 'reports', label: 'Reports', icon: 'chart' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
-  { id: 'all-departments', label: 'All Departments', icon: 'building' },
-];
-
-const actionIcons = {
-  userPlus: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M19 8v6" />
-      <path d="M22 11h-6" />
-    </svg>
-  ),
-  calendar: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M3 10h18" />
-      <path d="M10 14h4" />
-      <path d="M12 12v4" />
-    </svg>
-  ),
-  bed: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 4v16" />
-      <path d="M2 8h18a2 2 0 0 1 2 2v10" />
-      <path d="M2 17h20" />
-      <path d="M6 8v9" />
-    </svg>
-  ),
-  pill: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
-      <path d="m8.5 8.5 7 7" />
-    </svg>
-  ),
-  flask: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 2v7.31" />
-      <path d="M14 9.3V2" />
-      <path d="M8.5 2h7" />
-      <path d="M14 9.3a6.5 6.5 0 1 1-4 0" />
-      <path d="M5.52 16h12.96" />
-    </svg>
-  ),
-  receipt: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-      <path d="M14 2v6h6" />
-      <path d="M8 13h8" />
-      <path d="M8 17h5" />
-    </svg>
-  ),
-  chart: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-      <path d="M18 17V9" />
-      <path d="M13 17V5" />
-      <path d="M8 17v-3" />
-    </svg>
-  ),
-  settings: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.27l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .27 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.27 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.27l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.27l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.27-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .27-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.27l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  ),
-  building: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-      <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-      <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
-      <path d="M10 6h4" />
-      <path d="M10 10h4" />
-      <path d="M10 14h4" />
-      <path d="M10 18h4" />
-    </svg>
-  ),
-};
-
+// Existing dashboard data — values unchanged.
 const appointments = [
   { id: 'APT-1041', time: '09:30 AM', patientName: 'Aarav Patil', doctorName: 'Dr. Neha Kulkarni', type: 'OPD Consultation', status: 'Confirmed' },
   { id: 'APT-1042', time: '10:00 AM', patientName: 'Sunita Deshmukh', doctorName: 'Dr. Rohan Joshi', type: 'Follow-up', status: 'Waiting' },
@@ -206,13 +36,6 @@ const appointments = [
   { id: 'APT-1044', time: '11:15 AM', patientName: 'Kavita More', doctorName: 'Dr. Sameer Phadke', type: 'Gynecology', status: 'Confirmed' },
   { id: 'APT-1045', time: '12:00 PM', patientName: 'Imran Shaikh', doctorName: 'Dr. Anil Pawar', type: 'Neurology', status: 'Cancelled' },
   { id: 'APT-1046', time: '12:30 PM', patientName: 'Riya Kulkarni', doctorName: 'Dr. Meera Iyer', type: 'Pediatrics', status: 'Waiting' },
-];
-
-const complianceItems = [
-  { label: 'Consent Coverage', value: 96, tone: 'green' },
-  { label: 'NABH Readiness', value: 88, tone: 'orange' },
-  { label: 'Audit Log Coverage', value: 99, tone: 'green' },
-  { label: 'Biomedical Waste Records', value: 94, tone: 'red' },
 ];
 
 const weeklyRevenue = [
@@ -225,14 +48,6 @@ const weeklyRevenue = [
   { day: 'Sun', revenue: 161500 },
 ];
 
-const topDoctors = [
-  { name: 'Dr. Neha Kulkarni', department: 'General Medicine', patients: 24, revenue: '₹42,000', initials: 'NK', color: '#0757c7' },
-  { name: 'Dr. Priya Nair', department: 'Cardiology', patients: 18, revenue: '₹58,500', initials: 'PN', color: '#00875a' },
-  { name: 'Dr. Rohan Joshi', department: 'Orthopedics', patients: 16, revenue: '₹36,800', initials: 'RJ', color: '#6554c0' },
-  { name: 'Dr. Sameer Phadke', department: 'Gynecology', patients: 14, revenue: '₹31,200', initials: 'SP', color: '#ff8b00' },
-  { name: 'Dr. Meera Iyer', department: 'Pediatrics', patients: 13, revenue: '₹24,600', initials: 'MI', color: '#de350b' },
-];
-
 const recentActivities = [
   { id: 1, activity: 'New patient registered', detail: 'Aarav Patil (P-20481) was registered at reception.', time: '5 min ago', tone: 'green' },
   { id: 2, activity: 'Appointment booked', detail: 'OPD appointment booked with Dr. Neha Kulkarni.', time: '18 min ago', tone: 'blue' },
@@ -241,295 +56,502 @@ const recentActivities = [
   { id: 5, activity: 'Payment received', detail: '₹4,500 payment received for invoice INV-3088.', time: '1h ago', tone: 'red' },
 ];
 
-function StatusBadge({ status }) {
-  const toneMap = {
-    Confirmed: 'status-confirmed',
-    Waiting: 'status-waiting',
-    Completed: 'status-completed',
-    Cancelled: 'status-cancelled',
-  };
+// Existing single-value metrics, preserved from the original stats.
+const totalBeds = 120;
+const availableBeds = 38;
+const occupiedBeds = totalBeds - availableBeds;
+const occupancyPct = ((occupiedBeds / totalBeds) * 100).toFixed(1);
+const todaysAppointmentTotal = 128;
 
-  return <span className={`status-badge ${toneMap[status] || ''}`}>{status}</span>;
+const COLORS = {
+  text: '#0F172A',
+  muted: '#64748B',
+  green: '#22A06B',
+  red: '#E02424',
+  teal: '#00A99D',
+  amber: '#F29D12',
+  border: '#E5E9F0',
+};
+
+const SPARKLINE_FILLS = {
+  green: '#DCF3E8',
+  red: '#FCE3E3',
+};
+
+const cardIcons = {
+  appointments: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 2v4" /><path d="M16 2v4" />
+      <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18" />
+      <path d="m9 16 2 2 4-5" />
+    </svg>
+  ),
+  bed: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 20v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8" />
+      <path d="M5 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4" /><path d="M3 18h18" />
+    </svg>
+  ),
+  medicine: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+      <path d="m8.5 8.5 7 7" />
+    </svg>
+  ),
+  blood: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2.5s-6 6.4-6 10.2a6 6 0 1 0 12 0c0-3.8-6-10.2-6-10.2Z" />
+      <path d="M9 13.5h6" /><path d="M12 10.5v6" />
+    </svg>
+  ),
+};
+
+const moduleIcons = {
+  opd: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" /><path d="M9 12h6" /><path d="M12 9v6" />
+    </svg>
+  ),
+  ipd: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 4v16" /><path d="M2 8h18a2 2 0 0 1 2 2v10" />
+      <path d="M2 17h20" /><path d="M6 8v9" />
+    </svg>
+  ),
+  pharmacy: cardIcons.medicine,
+  pathology: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 2v7.31" /><path d="M14 9.3V2" /><path d="M8.5 2h7" />
+      <path d="M14 9.3a6.5 6.5 0 1 1-4 0" /><path d="M5.52 16h12.96" />
+    </svg>
+  ),
+  radiology: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" /><path d="M12 3v3" /><path d="M12 18v3" />
+      <path d="M3 12h3" /><path d="M18 12h3" />
+      <path d="M5.6 5.6 7.8 7.8" /><path d="m16.2 16.2 2.2 2.2" />
+    </svg>
+  ),
+  blood: cardIcons.blood,
+  ambulance: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 10H6" /><path d="M8 8v4" /><path d="M3 7h11v8H3z" />
+      <path d="M14 10h4l3 3v2h-7v-5Z" /><circle cx="7.5" cy="17.5" r="1.5" /><circle cx="17.5" cy="17.5" r="1.5" />
+    </svg>
+  ),
+  other: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1.2" /><rect x="14" y="3" width="7" height="7" rx="1.2" />
+      <rect x="14" y="14" width="7" height="7" rx="1.2" /><rect x="3" y="14" width="7" height="7" rx="1.2" />
+    </svg>
+  ),
+  expense: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2.5" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+    </svg>
+  ),
+};
+
+function CardLink({ children }) {
+  return <button type="button" className="card-link">{children}</button>;
 }
 
-function formatCompactCurrency(value) {
-  if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
-  return `₹${Math.round(value / 1000)}K`;
+function SectionTitle({ children, className = '' }) {
+  return <h3 className={`section-title ${className}`}>{children}</h3>;
 }
 
-function formatCurrency(value) {
-  return `₹${value.toLocaleString('en-IN')}`;
+function MiniCard({ icon, title, link, children, className = '' }) {
+  return (
+    <article className={`dash-card mini-card ${className}`}>
+      <div className="mini-card-head">
+        <span className="mini-card-icon">{icon}</span>
+        <SectionTitle>{title}</SectionTitle>
+        <span className="mini-card-head-link"><CardLink>{link}</CardLink></span>
+      </div>
+      <div className="mini-card-body">{children}</div>
+    </article>
+  );
+}
+
+function KpiCard({ label, value, subtext, tone, series }) {
+  const color = COLORS[tone] || COLORS.green;
+  const points = series.map((v) => ({ v }));
+
+  return (
+    <article className="dash-card kpi-card">
+      <p className="kpi-label">{label}</p>
+      <p className="kpi-value">{value}</p>
+      <p className={`kpi-subtext is-${tone}`}>{subtext}</p>
+      <div className="kpi-sparkline" aria-hidden="true">
+        <ResponsiveContainer width="100%" height={30}>
+          <AreaChart data={points} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <Area
+              type="linear"
+              dataKey="v"
+              stroke={color}
+              strokeWidth={2}
+              fill={SPARKLINE_FILLS[tone] || SPARKLINE_FILLS.green}
+              fillOpacity={1}
+              dot={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </article>
+  );
+}
+
+function bloodTileTone(units) {
+  if (units <= 2) return 'low';
+  if (units <= 5) return 'medium';
+  return 'normal';
 }
 
 function SuperAdminDashboard() {
-  const [period, setPeriod] = useState('today');
-  const [search, setSearch] = useState('');
-  const [activeAction, setActiveAction] = useState('new-patient');
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
-  const [showAllAppointments, setShowAllAppointments] = useState(false);
-
-  const activeData = dashboardData[period];
-
-  const filteredAppointments = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return appointments;
-    return appointments.filter((item) => {
-      return (
-        item.patientName.toLowerCase().includes(query) ||
-        item.doctorName.toLowerCase().includes(query) ||
-        item.type.toLowerCase().includes(query) ||
-        item.status.toLowerCase().includes(query) ||
-        item.time.toLowerCase().includes(query)
-      );
-    });
-  }, [search]);
-
-  const visibleAppointments = showAllAppointments ? filteredAppointments : filteredAppointments.slice(0, 5);
-  const totalWeeklyRevenue = weeklyRevenue.reduce((sum, item) => sum + item.revenue, 0);
-  const maxDailyRevenue = Math.max(...weeklyRevenue.map((item) => item.revenue));
-  const selectedAppointment = appointments.find((item) => item.id === selectedAppointmentId);
-  const doneCount = appointments.filter((item) => item.status === 'Completed').length;
-  const waitingCount = appointments.filter((item) => item.status === 'Waiting').length;
-
-  const currentHour = new Date().getHours();
-  const greeting = currentHour < 12 ? 'Good Morning' : currentHour < 17 ? 'Good Afternoon' : 'Good Evening';
-  const todayDate = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const openAppointments = () => {
-    setShowAllAppointments(true);
-    document.getElementById('todays-appointments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const totalIncome = yearlyFinanceSampleData.reduce((sum, item) => sum + item.income, 0);
+  const totalExpense = yearlyFinanceSampleData.reduce((sum, item) => sum + item.expense, 0);
+  const netIncome = totalIncome - totalExpense;
+  const monthlyTotal = incomeByModuleSampleData.reduce((sum, item) => sum + item.income, 0);
 
   return (
     <div className="dashboard-page">
-      <DashboardHeader
-        searchValue={search}
-        onSearchChange={setSearch}
-        onNewPatient={() => setActiveAction('new-patient')}
-      />
+      <DashboardHeader />
 
       <div className="dashboard-content">
-        <div className="greeting-row">
-          <div className="greeting-copy">
-            <h2 className="greeting-title">{greeting}, Admin</h2>
-            <p className="greeting-subtitle">{todayDate} · Multispeciality Hospital</p>
-          </div>
-          <div className="greeting-actions">
-            <label className="period-filter" htmlFor="dashboard-period">
-              <select
-                id="dashboard-period"
-                className="period-select"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value)}
-              >
-                {periodOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn btn-primary" onClick={openAppointments}>
-              Today's Schedule
-            </button>
-          </div>
+        <div className="page-heading">
+          <h2 className="page-heading-title">Dashboard</h2>
+          <p className="page-breadcrumb">Home &gt; Dashboard</p>
         </div>
 
-        <section className="stats-grid" aria-label="Dashboard statistics">
-          {activeData.stats.map((stat) => (
-            <article className={`stat-card tone-${stat.tone}`} key={stat.id}>
-              <div className={`stat-icon tone-${stat.tone}`}>
-                {statIcons[stat.icon]}
-              </div>
-              <p className="stat-value">{stat.value}</p>
-              <p className="stat-label">{stat.label}</p>
-              <p className="stat-meta">{stat.meta}</p>
-            </article>
-          ))}
+        {/* ROW 1: KPI cards */}
+        <section className="kpi-grid" aria-label="Key performance indicators">
+          <KpiCard
+            label="TOTAL REVENUE (MTD)"
+            value={formatINR(kpiSampleData.revenue.mtd)}
+            subtext={`+${kpiSampleData.revenue.changePct}% vs last month`}
+            tone="green"
+            series={weeklyRevenue.map((item) => item.revenue)}
+          />
+          <KpiCard
+            label="BED OCCUPANCY"
+            value={`${occupancyPct}%`}
+            subtext={`${occupiedBeds} of ${totalBeds} beds · ${availableBeds} available`}
+            tone="green"
+            series={kpiSparklineSampleData.occupancy}
+          />
+          <KpiCard
+            label="TODAY'S APPOINTMENTS"
+            value={String(todaysAppointmentTotal)}
+            subtext={`${kpiSampleData.appointments.confirmed} confirmed · ${kpiSampleData.appointments.pending} pending`}
+            tone="green"
+            series={kpiSparklineSampleData.appointments}
+          />
+          <KpiCard
+            label="OUTSTANDING BILLS"
+            value={formatINR(kpiSampleData.outstandingBills.amount)}
+            subtext={`${kpiSampleData.outstandingBills.unpaid} unpaid · ${kpiSampleData.outstandingBills.overdue} overdue`}
+            tone="red"
+            series={kpiSparklineSampleData.bills}
+          />
         </section>
 
-        <section className="quick-actions-bar" aria-label="Quick actions">
-          <span className="role-badge">Super Admin</span>
-          {quickActions.map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              className={`quick-action-btn ${activeAction === action.id ? 'is-active' : ''}`}
-              aria-pressed={activeAction === action.id}
-              onClick={() => setActiveAction(action.id)}
-            >
-              <span className="quick-action-icon">{actionIcons[action.icon]}</span>
-              <span className="quick-action-label">{action.label}</span>
-            </button>
-          ))}
-          <span className="toolbar-caption">Dashboard - showing role-relevant metrics</span>
-        </section>
-
-        <section className="layout-75">
-          <article className="card" id="todays-appointments">
-            <div className="card-header">
-              <div>
-                <div className="card-title">Today's Appointments</div>
-                <div className="card-subtitle">
-                  {appointments.length} scheduled · {doneCount} done · {waitingCount} waiting
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn btn-outline btn-xs"
-                onClick={() => setShowAllAppointments((value) => !value)}
-              >
-                {showAllAppointments ? 'Show Less' : 'View All'}
-              </button>
-            </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Time</th>
-                    <th>Patient</th>
-                    <th>Doctor</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleAppointments.length > 0 ? (
-                    visibleAppointments.map((appointment) => (
-                      <tr key={appointment.id} className={selectedAppointmentId === appointment.id ? 'row-selected' : ''}>
-                        <td><span className="table-chip">{appointment.time}</span></td>
-                        <td>
-                          <strong>{appointment.patientName}</strong>
-                          <span className="table-secondary-inline">{appointment.id}</span>
-                        </td>
-                        <td>{appointment.doctorName}</td>
-                        <td><span className="badge badge-blue">{appointment.type}</span></td>
-                        <td><StatusBadge status={appointment.status} /></td>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-xs"
-                            onClick={() => setSelectedAppointmentId((current) => (current === appointment.id ? null : appointment.id))}
-                          >
-                            {selectedAppointmentId === appointment.id ? 'Hide' : 'View'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" className="empty-row">No appointments match your search.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {selectedAppointment && (
-              <div className="appointment-detail">
-                <strong>Selected appointment:</strong> {selectedAppointment.patientName} · {selectedAppointment.doctorName} · {selectedAppointment.time} ({selectedAppointment.status})
-              </div>
-            )}
-          </article>
-
-          <article className="card">
-            <div className="card-header">
-              <div className="card-title">Compliance Score</div>
-              <span className="badge badge-green">92% Overall</span>
-            </div>
-            <div className="card-body compliance-body">
-              <div className="compliance-ring" role="img" aria-label="Overall compliance 92 percent">
-                <div className="compliance-ring-inner">
-                  <span className="compliance-ring-value">92%</span>
-                  <span className="compliance-ring-label">Overall</span>
-                </div>
-              </div>
-              <div className="compliance-list">
-                {complianceItems.map((item) => (
-                  <div className="compliance-item" key={item.label}>
-                    <div className="compliance-row">
-                      <span>{item.label}</span>
-                      <strong className={`compliance-percent text-${item.tone}`}>{item.value}%</strong>
-                    </div>
-                    <div className="progress-track" aria-hidden="true">
-                      <div className={`progress-fill fill-${item.tone}`} style={{ width: `${item.value}%` }}></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <section className="layout-50">
-          <article className="card">
-            <div className="card-header">
-              <div className="card-title">Revenue – Last 7 Days</div>
-              <span className="badge badge-green">{formatCompactCurrency(totalWeeklyRevenue)} this week</span>
-            </div>
-            <div className="card-body">
-              <div className="chart-bars">
-                {weeklyRevenue.map((item) => (
-                  <div className="bar-column" key={item.day} title={`${item.day}: ${formatCurrency(item.revenue)}`}>
-                    <span className="bar-value">{formatCompactCurrency(item.revenue)}</span>
-                    <div className="bar-track">
-                      <div
-                        className="bar-fill"
-                        style={{ height: `${Math.round((item.revenue / maxDailyRevenue) * 100)}%` }}
-                      ></div>
-                    </div>
-                    <span className="bar-day">{item.day}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="revenue-total-row">
-                <span>Total Weekly Revenue</span>
-                <strong>{formatCurrency(totalWeeklyRevenue)}</strong>
-              </div>
-            </div>
-          </article>
-
-          <article className="card">
-            <div className="card-header">
-              <div className="card-title">Top Doctors Today</div>
-              <span className="badge badge-blue">Revenue Leaders</span>
-            </div>
-            <div className="card-body mini-list">
-              {topDoctors.map((doctor, index) => (
-                <div className="mini-list-item" key={doctor.name}>
-                  <span className="mini-list-rank" style={{ background: doctor.color }}>{index + 1}</span>
-                  <div className="mini-list-info">
-                    <strong>{doctor.name}</strong>
-                    <span>{doctor.department} · {doctor.patients} patients</span>
-                  </div>
-                  <strong className="mini-list-revenue">{doctor.revenue}</strong>
+        {/* ROW 2: Operational summary cards */}
+        <section className="row2-grid" aria-label="Today's operational summary">
+          <MiniCard icon={cardIcons.appointments} title="TODAY APPOINTMENT" link="View" className="mini-card--blue">
+            <div className="appointment-mini-list">
+              {appointments.slice(0, 3).map((appointment) => (
+                <div className="appointment-mini-row" key={appointment.id}>
+                  <span className="appointment-mini-time">{appointment.time}</span>
+                  <span className="appointment-mini-info">
+                    <strong>{appointment.patientName}</strong>
+                    <span>{appointment.doctorName}</span>
+                  </span>
+                  <span className={`appointment-mini-status status-${appointment.status.toLowerCase()}`}>
+                    {appointment.status}
+                  </span>
                 </div>
               ))}
             </div>
+          </MiniCard>
+
+          <MiniCard icon={cardIcons.bed} title="BED OCCUPANCY" link="View" className="mini-card--teal">
+            <div className="bed-occupancy-body">
+              <div className="bed-occupancy-value">
+                <strong>{occupiedBeds}</strong><span>/ {totalBeds} beds</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill progress-fill--teal" style={{ width: `${occupancyPct}%` }} />
+              </div>
+              <div className="bed-occupancy-meta">
+                <span className="is-green">{occupancyPct}% occupied</span>
+                <span>{availableBeds} available</span>
+              </div>
+              <div className="bed-occupancy-extra">General, ICU &amp; specialty wards</div>
+            </div>
+          </MiniCard>
+
+          <MiniCard icon={cardIcons.medicine} title="MEDICINES STOCK" link="Manage" className="mini-card--amber">
+            <div className="stock-list">
+              <div className="stock-row">
+                <span className="stock-label">Low stock items</span>
+                <strong className="is-amber">{medicinesStockSampleData.lowStock}</strong>
+              </div>
+              <div className="stock-row">
+                <span className="stock-label">Critical stock</span>
+                <strong className="is-red">{medicinesStockSampleData.critical}</strong>
+              </div>
+              <div className="stock-row">
+                <span className="stock-label">Expiring in 30 days</span>
+                <strong className="is-amber">{medicinesStockSampleData.expiringIn30Days}</strong>
+              </div>
+            </div>
+          </MiniCard>
+
+          <MiniCard icon={cardIcons.blood} title="BLOOD BANK" link="Inventory" className="mini-card--teal-border">
+            <div className="blood-bank-body">
+              <div className="blood-tile-grid">
+                {bloodBankSampleData.groups.map(({ group, units }) => (
+                  <div className={`blood-tile is-${bloodTileTone(units)}`} key={group}>
+                    <span className="blood-group">{group}</span>
+                    <strong className="blood-units">{units}</strong>
+                  </div>
+                ))}
+              </div>
+              <div className="blood-bank-foot">
+                Today <strong>{bloodBankSampleData.today}</strong>
+                <span className="blood-bank-sep">·</span>
+                This week <strong>{bloodBankSampleData.thisWeek}</strong>
+              </div>
+            </div>
+          </MiniCard>
+        </section>
+
+        {/* ROW 3: Finance charts */}
+        <section className="row3-grid" aria-label="Financial overview">
+          <article className="dash-card chart-card">
+            <div className="card-head-row card-head-row--chart">
+              <div className="chart-heading">
+                <SectionTitle className="chart-title">Yearly Income &amp; Expense</SectionTitle>
+                <span className="chart-head-note">12-month trend</span>
+              </div>
+            </div>
+            <div className="finance-totals">
+              <div className="finance-total-item">
+                <span>Income</span>
+                <strong className="is-green">{formatINR(totalIncome)}</strong>
+              </div>
+              <div className="finance-total-item">
+                <span>Expense</span>
+                <strong className="is-red">{formatINR(totalExpense)}</strong>
+              </div>
+              <div className="finance-total-item">
+                <span>Net</span>
+                <strong className={netIncome >= 0 ? 'is-green' : 'is-red'}>{formatINR(netIncome)}</strong>
+              </div>
+            </div>
+            <div className="yearly-chart">
+              <ResponsiveContainer width="100%" height={200}>
+                <ComposedChart data={yearlyFinanceSampleData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="income-area-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLORS.green} stopOpacity={0.18} />
+                      <stop offset="100%" stopColor={COLORS.green} stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={COLORS.border} vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: COLORS.muted }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={formatCompactINR} tick={{ fontSize: 10, fill: COLORS.muted }} axisLine={false} tickLine={false} width={56} />
+                  <Tooltip formatter={(value) => formatINR(value)} contentStyle={{ borderRadius: 6, border: `1px solid ${COLORS.border}`, fontSize: 12 }} />
+                  <Area type="monotone" dataKey="income" name="Income" stroke={COLORS.green} strokeWidth={2} fill="url(#income-area-fill)" dot={false} />
+                  <Line type="monotone" dataKey="expense" name="Expense" stroke={COLORS.red} strokeWidth={2} strokeDasharray="5 4" dot={false} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="chart-legend">
+              <span className="legend-item"><span className="legend-swatch legend-swatch--income" />Income</span>
+              <span className="legend-item"><span className="legend-swatch legend-swatch--expense" />Expense</span>
+            </div>
+          </article>
+
+          <article className="dash-card donut-card">
+            <div className="card-head-row card-head-row--chart">
+              <SectionTitle className="chart-title">Monthly Income Overview</SectionTitle>
+            </div>
+            <div className="donut-layout">
+              <div className="donut-wrap">
+                <ResponsiveContainer width={190} height={190}>
+                  <PieChart>
+                    <Pie
+                      data={incomeByModuleSampleData}
+                      dataKey="income"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={62}
+                      outerRadius={86}
+                      paddingAngle={1}
+                      stroke="none"
+                      isAnimationActive={false}
+                    >
+                      {incomeByModuleSampleData.map((item) => (
+                        <Cell key={item.name} fill={item.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatINR(value)} contentStyle={{ borderRadius: 6, border: `1px solid ${COLORS.border}`, fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="donut-center">
+                  <span>Total</span>
+                  <strong>{formatINR(monthlyTotal)}</strong>
+                </div>
+              </div>
+              <ul className="donut-legend">
+                {incomeByModuleSampleData.map((item) => (
+                  <li key={item.name}>
+                    <span className="donut-legend-name">
+                      <span className="donut-dot" style={{ background: item.color }} />
+                      {item.name}
+                    </span>
+                    <span className="donut-legend-pct">{((item.income / monthlyTotal) * 100).toFixed(1)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </article>
         </section>
 
-        <section className="card">
-          <div className="card-header">
-            <div className="card-title">Recent Activities</div>
-            <span className="badge badge-grey">Latest updates</span>
+        {/* ROW 4: Recent Activity */}
+        <section className="dash-card table-card" aria-label="Recent activity">
+          <div className="card-head-row">
+            <SectionTitle>RECENT ACTIVITY</SectionTitle>
           </div>
-          <div className="card-body recent-activity-list">
-            {recentActivities.map((activity) => (
-              <div className="activity-row" key={activity.id}>
-                <span className={`activity-dot tone-${activity.tone}`} aria-hidden="true"></span>
-                <div className="activity-copy">
-                  <span className="activity-main"><strong>{activity.activity}:</strong> {activity.detail}</span>
-                </div>
-                <span className="activity-time">{activity.time}</span>
-              </div>
-            ))}
+          <div className="table-scroll">
+            <table className="dash-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Action</th>
+                  <th>Detail</th>
+                  <th>Module</th>
+                  <th className="num">Amount</th>
+                  <th className="num">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentActivities.map((activity) => {
+                  const extra = recentActivityFieldsSampleData[activity.id];
+                  return (
+                    <tr key={activity.id}>
+                      <td className="cell-strong">{extra.user}</td>
+                      <td className="cell-strong">{activity.activity}</td>
+                      <td className="cell-detail">{activity.detail}</td>
+                      <td><span className="module-pill">{extra.module}</span></td>
+                      <td className="num">{extra.amount ? formatINR(extra.amount) : '—'}</td>
+                      <td className="num cell-muted">{activity.time}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
+        </section>
+
+        {/* ROW 5: Staff Attendance & Income by Module */}
+        <section className="row5-grid" aria-label="Staff attendance and income by module">
+          <article className="dash-card table-card">
+            <div className="card-head-row">
+              <SectionTitle>STAFF ATTENDANCE</SectionTitle>
+            </div>
+            <div className="table-scroll">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Role</th>
+                    <th className="num">Total</th>
+                    <th className="num">Present</th>
+                    <th className="num">Attendance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staffAttendanceSampleData.map((row) => {
+                    const pct = ((row.present / row.total) * 100).toFixed(1);
+                    return (
+                      <tr key={row.role}>
+                        <td className="cell-strong">{row.role}</td>
+                        <td className="num">{row.total}</td>
+                        <td className="num">
+                          {row.present === 0 ? (
+                            <span className="present-zero">0</span>
+                          ) : (
+                            row.present
+                          )}
+                        </td>
+                        <td className="num">
+                          <div className="attendance-cell">
+                            <div className="progress-track progress-track--sm">
+                              <div
+                                className={`progress-fill ${row.present === 0 ? 'progress-fill--red' : 'progress-fill--teal'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span>{pct}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article className="dash-card table-card">
+            <div className="card-head-row">
+              <SectionTitle>INCOME BY MODULE</SectionTitle>
+            </div>
+            <div className="table-scroll">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Module</th>
+                    <th className="num">Income</th>
+                    <th className="num">Share</th>
+                    <th className="num">Last Month</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incomeByModuleSampleData.map((item) => (
+                    <tr key={item.name}>
+                      <td>
+                        <span className="module-cell">
+                          <span className="module-cell-icon" style={{ color: item.color, background: `${item.color}14` }}>
+                            {moduleIcons[item.icon]}
+                          </span>
+                          <span className="cell-strong">{item.name}</span>
+                        </span>
+                      </td>
+                      <td className="num">{formatINR(item.income)}</td>
+                      <td className="num cell-muted">{((item.income / monthlyTotal) * 100).toFixed(1)}%</td>
+                      <td className="num cell-muted">{formatINR(item.lastMonth)}</td>
+                    </tr>
+                  ))}
+                  <tr className="expense-row">
+                    <td>
+                      <span className="module-cell">
+                        <span className="module-cell-icon module-cell-icon--expense">{moduleIcons.expense}</span>
+                        <span>Expenses</span>
+                      </span>
+                    </td>
+                    <td className="num is-red">{formatINR(monthlyExpensesSampleData.expense)}</td>
+                    <td className="num cell-muted">—</td>
+                    <td className="num">{formatINR(monthlyExpensesSampleData.lastMonthExpense)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
       </div>
     </div>

@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import SuperAdminDashboard from './components/SuperAdminDashboard';
+import PatientsPage from './components/PatientsPage';
 import './App.css';
 
 function App() {
+  const [activeItem, setActiveItem] = useState('dashboard');
+
   return (
     <div className="app-layout">
-      <Sidebar />
+      <Sidebar selectedItem={activeItem} onSelectItem={setActiveItem} />
       <main className="main-content">
-        <SuperAdminDashboard />
+        {activeItem === 'patients' ? <PatientsPage /> : <SuperAdminDashboard />}
       </main>
     </div>
   );
