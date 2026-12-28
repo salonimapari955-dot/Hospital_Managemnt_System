@@ -1,0 +1,17 @@
+.app-layout {
+  min-height: 100vh;
+  background: #F3F5F9;
+}
+
+.main-content {
+  margin-left: 236px;
+  min-width: 0;
+  min-height: 100vh;
+  background: #F3F5F9;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0;
+  }
+}
