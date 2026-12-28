@@ -38,7 +38,13 @@ const notifications = [
   { id: 3, title: 'Bed B-204 marked available', time: '35 min ago' },
 ];
 
-function DashboardHeader({ searchValue, onSearchChange, onNewPatient }) {
+function DashboardHeader({
+  searchValue,
+  onSearchChange,
+  onNewPatient,
+  title = 'Dashboard',
+  breadcrumb = 'Dashboard',
+}) {
   const [language, setLanguage] = useState('English');
   const [openMenu, setOpenMenu] = useState(null);
   const headerRef = useRef(null);
@@ -70,9 +76,9 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient }) {
           <p className="breadcrumb">
             <span>Home</span>
             <span className="breadcrumb-separator">/</span>
-            <span className="breadcrumb-current">Dashboard</span>
+            <span className="breadcrumb-current">{breadcrumb}</span>
           </p>
-          <h1 className="page-title">Dashboard</h1>
+          <h1 className="page-title">{title}</h1>
         </div>
       </div>
 

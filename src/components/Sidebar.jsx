@@ -359,8 +359,9 @@ const menuSections = [
   },
 ];
 
-function Sidebar() {
-  const [activeItem, setActiveItem] = useState('dashboard');
+function Sidebar({ activeItem: controlledActiveItem, onSelect } = {}) {
+  const [internalActiveItem, setInternalActiveItem] = useState('dashboard');
+  const activeItem = controlledActiveItem ?? internalActiveItem;
   const [moduleQuery, setModuleQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -433,7 +434,10 @@ function Sidebar() {
                         type="button"
                         className={`menu-button ${isActive ? 'is-active' : ''}`}
                         onClick={() => {
-                          setActiveItem(item.id);
+                          if (controlledActiveItem === undefined) {
+                            setInternalActiveItem(item.id);
+                          }
+                          onSelect?.(item.id);
                           setDrawerOpen(false);
                         }}
                         aria-current={isActive ? 'page' : undefined}
