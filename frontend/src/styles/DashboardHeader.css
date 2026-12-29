@@ -85,6 +85,7 @@
 }
 
 .header-search-icon svg,
+.chip-icon svg,
 .chip-caret svg,
 .header-icon-btn svg {
   width: 16px;
@@ -147,12 +148,14 @@
 }
 
 .header-icon-btn:hover,
+.header-chip-btn:hover,
 .profile-trigger:hover {
   background: #F3F5F9;
   border-color: #c6d2e0;
 }
 
 .header-icon-btn:focus-visible,
+.header-chip-btn:focus-visible,
 .profile-trigger:focus-visible,
 .btn-new-patient:focus-visible,
 .dropdown-item:focus-visible,
@@ -172,6 +175,23 @@
   box-shadow: 0 0 0 2px #ffffff;
 }
 
+.header-chip-btn {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #E3E7EE;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #172B4D;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.chip-icon,
 .chip-caret {
   display: inline-flex;
   align-items: center;
@@ -304,6 +324,12 @@
   color: #0052CC;
 }
 
+.dropdown-item.is-selected {
+  background: #EBF2FF;
+  color: #0052CC;
+  font-weight: 700;
+}
+
 .notification-item {
   flex-direction: column;
   align-items: flex-start;
@@ -373,6 +399,16 @@
     order: 1;
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .header-chip-btn .chip-label {
+    display: none;
+  }
+
+  .header-chip-btn {
+    min-width: 34px;
+    padding: 0 10px;
+    justify-content: center;
   }
 
   .header-dropdown {

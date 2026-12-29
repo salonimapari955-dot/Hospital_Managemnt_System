@@ -203,3 +203,199 @@ export const patientReportsSampleData = {
   // No records at all
   'PAT-1015': {},
 };
+
+// ---------------------------------------------------------------------------
+// IPD admissions sample data for the IPD / Bed Mgmt page.
+// Includes the existing IPD report records above plus made-up current and
+// discharged admissions, all linked by patientId to patientsSampleData.
+// A bed is occupied only while its admission has an empty dischargeDate.
+// ---------------------------------------------------------------------------
+
+export const IPD_BEDS = [
+  'B-042', 'B-101', 'B-102', 'B-105', 'B-108', 'B-110', 'B-112', 'B-115',
+  'B-118', 'B-120', 'B-122', 'B-204', 'B-210', 'B-215', 'B-220', 'B-225',
+  'B-301', 'B-305', 'B-310', 'B-312', 'ICU-01', 'ICU-02', 'ICU-03', 'ICU-05',
+  'ICU-06', 'ICU-08',
+];
+
+export const IPD_CONSULTANT_DOCTORS = [
+  'Dr. Neha Kulkarni',
+  'Dr. Rohan Joshi',
+  'Dr. Priya Nair',
+  'Dr. Sameer Phadke',
+  'Dr. Anil Pawar',
+  'Dr. Meera Iyer',
+  'Dr. Asha Patil',
+  'Dr. Vikram Singh',
+];
+
+export const IPD_BED_GROUPS = [
+  { name: 'General Ward - Ground Floor', beds: ['B-042'] },
+  { name: 'General Ward - Floor 1', beds: ['B-101', 'B-102', 'B-105', 'B-108', 'B-110', 'B-112', 'B-115', 'B-118', 'B-120', 'B-122'] },
+  { name: 'General Ward - Floor 2', beds: ['B-204', 'B-210', 'B-215', 'B-220', 'B-225'] },
+  { name: 'General Ward - Floor 3', beds: ['B-301', 'B-305', 'B-310', 'B-312'] },
+  { name: 'ICU', beds: ['ICU-01', 'ICU-02', 'ICU-03', 'ICU-05', 'ICU-06', 'ICU-08'] },
+];
+
+export const IPD_SYMPTOM_TYPES = [
+  'General',
+  'Respiratory',
+  'Cardiac',
+  'Gastrointestinal',
+  'Neurological',
+  'Musculoskeletal',
+  'Dermatological',
+  'Other',
+];
+
+export const IPD_ICD10_GROUPS = [
+  { code: 'A00-B99', label: 'Certain infectious and parasitic diseases' },
+  { code: 'E00-E89', label: 'Endocrine, nutritional and metabolic diseases' },
+  { code: 'I00-I99', label: 'Diseases of the circulatory system' },
+  { code: 'J00-J99', label: 'Diseases of the respiratory system' },
+  { code: 'K00-K95', label: 'Diseases of the digestive system' },
+  { code: 'M00-M99', label: 'Diseases of the musculoskeletal system' },
+  { code: 'N00-N99', label: 'Diseases of the genitourinary system' },
+  { code: 'O00-O9A', label: 'Pregnancy, childbirth and the puerperium' },
+  { code: 'R00-R99', label: 'Symptoms, signs and abnormal clinical findings' },
+  { code: 'S00-T88', label: 'Injury, poisoning and other external causes' },
+];
+
+export const IPD_ICD10_DIAGNOSES = {
+  'A00-B99': ['A09 - Infectious gastroenteritis and colitis', 'A15 - Respiratory tuberculosis', 'B34 - Viral infection, unspecified'],
+  'E00-E89': ['E11 - Type 2 diabetes mellitus', 'E78 - Disorders of lipoprotein metabolism', 'E03 - Hypothyroidism'],
+  'I00-I99': ['I10 - Essential (primary) hypertension', 'I20 - Angina pectoris', 'I25 - Chronic ischaemic heart disease'],
+  'J00-J99': ['J06 - Acute upper respiratory infection', 'J18 - Pneumonia, unspecified organism', 'J45 - Asthma'],
+  'K00-K95': ['K21 - Gastro-oesophageal reflux disease', 'K35 - Acute appendicitis', 'K80 - Cholelithiasis'],
+  'M00-M99': ['M54 - Dorsalgia', 'M17 - Osteoarthritis of knee', 'M79 - Other soft tissue disorders'],
+  'N00-N99': ['N39 - Other disorders of urinary system', 'N18 - Chronic kidney disease', 'N20 - Calculus of kidney and ureter'],
+  'O00-O9A': ['O14 - Pre-eclampsia', 'O24 - Diabetes mellitus in pregnancy', 'O80 - Single spontaneous delivery'],
+  'R00-R99': ['R50 - Fever of other and unknown origin', 'R10 - Abdominal and pelvic pain', 'R07 - Pain in throat and chest'],
+  'S00-T88': ['S06 - Intracranial injury', 'S52 - Fracture of forearm', 'T14 - Injury of unspecified body region'],
+};
+
+const existingIpdMeta = {
+  'IPD-5402': { generatedBy: 'Admin', isAntenatal: 'No', creditLimit: 35000 },
+  'IPD-5210': { generatedBy: 'Emergency Desk', isAntenatal: 'No', creditLimit: 80000 },
+  'IPD-5348': { generatedBy: 'Reception', isAntenatal: 'No', creditLimit: 30000 },
+  'IPD-5188': { generatedBy: 'Insurance Desk', isAntenatal: 'No', creditLimit: 100000 },
+  'IPD-5395': { generatedBy: 'Admin', isAntenatal: 'No', creditLimit: 45000 },
+  'IPD-5422': { generatedBy: 'Reception', isAntenatal: 'No', creditLimit: 55000 },
+};
+
+const existingIpdAdmissions = Object.entries(patientReportsSampleData).flatMap(([patientId, reports]) =>
+  (reports.IPD || []).map((item) => {
+    const meta = existingIpdMeta[item.ipdNo] || {};
+    return {
+      ipdNo: item.ipdNo,
+      caseId: item.caseId,
+      patientId,
+      generatedBy: meta.generatedBy || 'Admin',
+      doctor: item.doctor,
+      bed: item.bed,
+      admissionDate: item.admissionDate,
+      dischargeDate: item.dischargeDate || '',
+      isAntenatal: meta.isAntenatal || 'No',
+      previousMedicalIssue: item.diagnosis,
+      creditLimit: meta.creditLimit ?? 50000,
+    };
+  }),
+);
+
+const additionalIpdAdmissions = [
+  // 12 current admissions (empty dischargeDate; unique beds; living patients)
+  { ipdNo: 'IPD-5441', caseId: 'CASE-931', patientId: 'PAT-1001', generatedBy: 'Admin', doctor: 'Dr. Neha Kulkarni', bed: 'B-101', admissionDate: '2026-12-20', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Type 2 diabetes mellitus', creditLimit: 50000 },
+  { ipdNo: 'IPD-5442', caseId: 'CASE-932', patientId: 'PAT-1002', generatedBy: 'Reception', doctor: 'Dr. Priya Nair', bed: 'B-102', admissionDate: '2026-12-21', dischargeDate: '', isAntenatal: 'Yes', previousMedicalIssue: 'Anemia in pregnancy', creditLimit: 75000 },
+  { ipdNo: 'IPD-5443', caseId: 'CASE-933', patientId: 'PAT-1003', generatedBy: 'Nursing Desk', doctor: 'Dr. Meera Iyer', bed: 'B-105', admissionDate: '2026-12-22', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Bronchial asthma', creditLimit: 30000 },
+  { ipdNo: 'IPD-5444', caseId: 'CASE-934', patientId: 'PAT-1004', generatedBy: 'Admin', doctor: 'Dr. Priya Nair', bed: 'ICU-01', admissionDate: '2026-12-23', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Hypertension and cardiac history', creditLimit: 120000 },
+  { ipdNo: 'IPD-5445', caseId: 'CASE-935', patientId: 'PAT-1006', generatedBy: 'Reception', doctor: 'Dr. Sameer Phadke', bed: 'B-108', admissionDate: '2026-12-23', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Acute dental abscess', creditLimit: 25000 },
+  { ipdNo: 'IPD-5446', caseId: 'CASE-936', patientId: 'PAT-1007', generatedBy: 'Insurance Desk', doctor: 'Dr. Neha Kulkarni', bed: 'B-110', admissionDate: '2026-12-24', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Uncontrolled hypertension', creditLimit: 60000 },
+  { ipdNo: 'IPD-5447', caseId: 'CASE-937', patientId: 'PAT-1008', generatedBy: 'Admin', doctor: 'Dr. Priya Nair', bed: 'B-112', admissionDate: '2026-12-24', dischargeDate: '', isAntenatal: 'Yes', previousMedicalIssue: 'Pregnancy induced hypertension', creditLimit: 85000 },
+  { ipdNo: 'IPD-5448', caseId: 'CASE-938', patientId: 'PAT-1009', generatedBy: 'Nursing Desk', doctor: 'Dr. Meera Iyer', bed: 'B-115', admissionDate: '2026-12-25', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Recurrent respiratory infection', creditLimit: 40000 },
+  { ipdNo: 'IPD-5449', caseId: 'CASE-939', patientId: 'PAT-1010', generatedBy: 'Reception', doctor: 'Dr. Priya Nair', bed: 'ICU-02', admissionDate: '2026-12-26', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Coronary artery disease, dyslipidemia', creditLimit: 150000 },
+  { ipdNo: 'IPD-5450', caseId: 'CASE-940', patientId: 'PAT-1011', generatedBy: 'Admin', doctor: 'Dr. Rohan Joshi', bed: 'B-120', admissionDate: '2026-12-27', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Hypothyroidism', creditLimit: 35000 },
+  { ipdNo: 'IPD-5451', caseId: 'CASE-941', patientId: 'PAT-1012', generatedBy: 'Emergency Desk', doctor: 'Dr. Rohan Joshi', bed: 'B-210', admissionDate: '2026-12-27', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Old ankle sprain', creditLimit: 45000 },
+  { ipdNo: 'IPD-5452', caseId: 'CASE-942', patientId: 'PAT-1013', generatedBy: 'Admin', doctor: 'Dr. Anil Pawar', bed: 'ICU-03', admissionDate: '2026-12-28', dischargeDate: '', isAntenatal: 'No', previousMedicalIssue: 'Chronic bronchitis, COPD', creditLimit: 95000 },
+  // 3 made-up discharged admissions
+  { ipdNo: 'IPD-5431', caseId: 'CASE-921', patientId: 'PAT-1015', generatedBy: 'Nursing Desk', doctor: 'Dr. Meera Iyer', bed: 'B-122', admissionDate: '2026-12-10', dischargeDate: '2026-12-14', isAntenatal: 'No', previousMedicalIssue: 'Febrile seizure, history of febrile fits', creditLimit: 35000 },
+  { ipdNo: 'IPD-5432', caseId: 'CASE-922', patientId: 'PAT-1011', generatedBy: 'Reception', doctor: 'Dr. Neha Kulkarni', bed: 'B-215', admissionDate: '2026-11-25', dischargeDate: '2026-11-29', isAntenatal: 'No', previousMedicalIssue: 'Thyroid disorder exacerbation', creditLimit: 40000 },
+  { ipdNo: 'IPD-5433', caseId: 'CASE-923', patientId: 'PAT-1002', generatedBy: 'Admin', doctor: 'Dr. Rohan Joshi', bed: 'B-220', admissionDate: '2026-11-14', dischargeDate: '2026-11-19', isAntenatal: 'No', previousMedicalIssue: 'Meniscal tear left knee', creditLimit: 55000 },
+];
+
+export const ipdAdmissionsSampleData = [
+  ...additionalIpdAdmissions.filter((item) => !item.dischargeDate),
+  ...existingIpdAdmissions,
+  ...additionalIpdAdmissions.filter((item) => item.dischargeDate),
+];
+
+export function formatCreditLimit(value) {
+  const numeric = Number(value);
+  const safe = Number.isFinite(numeric) ? numeric : 0;
+  return safe.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function getFreeBeds(admissions) {
+  const occupiedBeds = new Set(
+    admissions.filter((item) => !item.dischargeDate).map((item) => item.bed),
+  );
+  return IPD_BEDS.filter((bed) => !occupiedBeds.has(bed));
+}
+
+export function getFreeBedsByGroup(admissions, groupName) {
+  const group = IPD_BED_GROUPS.find((item) => item.name === groupName);
+  if (!group) return [];
+  const occupiedBeds = new Set(
+    admissions.filter((item) => !item.dischargeDate).map((item) => item.bed),
+  );
+  return group.beds.filter((bed) => !occupiedBeds.has(bed));
+}
+
+export function getNextPatientId(patients) {
+  const maxId = patients.reduce((max, patient) => {
+    const numeric = Number(String(patient.id || '').replace(/\D/g, ''));
+    return Number.isFinite(numeric) && numeric > max ? numeric : max;
+  }, 1000);
+  return `PAT-${maxId + 1}`;
+}
+
+export function getNextIpdMeta(admissions) {
+  const maxIpd = admissions.reduce((max, item) => {
+    const numeric = Number(String(item.ipdNo || '').replace(/\D/g, ''));
+    return Number.isFinite(numeric) && numeric > max ? numeric : max;
+  }, 5400);
+
+  const allCaseIds = [
+    ...Object.values(patientReportsSampleData).flatMap((reports) =>
+      Object.values(reports).flatMap((rows) => rows.map((row) => row.caseId).filter(Boolean)),
+    ),
+    ...admissions.map((item) => item.caseId),
+  ];
+  const maxCase = allCaseIds.reduce((max, value) => {
+    const numeric = Number(String(value || '').replace(/\D/g, ''));
+    return Number.isFinite(numeric) && numeric > max ? numeric : max;
+  }, 900);
+
+  return {
+    ipdNo: `IPD-${maxIpd + 1}`,
+    caseId: `CASE-${maxCase + 1}`,
+  };
+}
+
+export function getPatientIpdReportRows(admissions, patientId) {
+  return admissions
+    .filter((item) => item.patientId === patientId)
+    .slice()
+    .sort((a, b) => (
+      String(b.admissionDate).localeCompare(String(a.admissionDate))
+      || String(b.ipdNo).localeCompare(String(a.ipdNo))
+    ))
+    .map((item) => ({
+      ipdNo: item.ipdNo,
+      caseId: item.caseId,
+      admissionDate: item.admissionDate,
+      dischargeDate: item.dischargeDate || '',
+      doctor: item.doctor,
+      bed: item.bed,
+      diagnosis: item.previousMedicalIssue || '',
+    }));
+}
