@@ -1,16 +1,76 @@
-# React + Vite
+# HMS — Hospital Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Separate React + Vite frontend and Node.js + Express backend.
 
-Currently, two official plugins are available:
+## Project Structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```
+HMS/
+├── frontend/          # React + Vite UI (Dashboard, Patients, Appointments, IPD, Emergency Triage)
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── vite.config.js
+│   ├── index.html
+│   └── .env           # Private, not committed
+│
+├── backend/           # Node.js + Express API
+│   ├── src/
+│   ├── package.json
+│   ├── package-lock.json
+│   └── .env           # Private, not committed
+│
+├── .gitignore
+└── README.md
+```
 
-## React Compiler
+Both applications run independently; there is no root `package.json`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Environment Variables
 
-## Expanding the ESLint configuration
+Copy the example files and adjust values if needed (the real `.env` files are ignored by Git):
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `frontend/.env.example` → `frontend/.env`
+  - `VITE_API_URL=http://localhost:5000/api`
+- `backend/.env.example` → `backend/.env`
+  - `PORT=5000`
+  - `NODE_ENV=development`
+  - `CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173`
+
+Vite also proxies `/api` to `http://localhost:5000` in development.
+
+## Run Backend
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+The Express API listens on `http://localhost:5000`.
+
+Health check: `GET http://localhost:5000/api/health`
+Other endpoints: `/api/patients`, `/api/appointments`
+
+## Run Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The UI opens at `http://localhost:5173`.
+
+Production build:
+
+```bash
+cd frontend
+npm run build
+```
+
+## Notes
+
+- Start the backend before or alongside the frontend; the frontend logs a warning in the browser console if the API is temporarily unreachable and continues to work with its local sample data.
+- Do not commit `.env` files. Both root and per-folder `.gitignore` files exclude them while allowing `.env.example`.

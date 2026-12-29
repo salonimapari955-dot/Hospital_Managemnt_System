@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardHeader from './DashboardHeader';
 import { calculateAge, formatAge, patientsSampleData } from './patientsSampleData';
-import { patientExtraInfoSampleData, patientReportsSampleData, REPORT_MODULES } from './patientReportsSampleData';
+import { getPatientIpdReportRows, patientExtraInfoSampleData, patientReportsSampleData, REPORT_MODULES } from './patientReportsSampleData';
 import '../styles/PatientsPage.css';
 
 const COLUMNS = [
@@ -241,9 +241,16 @@ function formatAmount(value) {
   return `₹${Number(value || 0).toLocaleString('en-IN')}`;
 }
 
-function getPatientModuleKeys(patientId) {
+function getReportRowsForModule(patientId, moduleKey, ipdAdmissions) {
+  if (moduleKey === 'IPD' && Array.isArray(ipdAdmissions)) {
+    return getPatientIpdReportRows(ipdAdmissions, patientId);
+  }
+  return patientReportsSampleData[patientId]?.[moduleKey] || [];
+}
+
+function getPatientModuleKeys(patientId, ipdAdmissions) {
   return REPORT_MODULES
-    .filter((module) => (patientReportsSampleData[patientId]?.[module.key] || []).length > 0)
+    .filter((module) => getReportRowsForModule(patientId, module.key, ipdAdmissions).length > 0)
     .map((module) => module.key);
 }
 
@@ -271,8 +278,8 @@ const SAMPLE_IMPORT_CSV = [
   'PAT-1017,Arjun Kale,2007-08-19,Male,90000 00017,Sandeep Kale,"Trimurti Chowk, Nashik, Maharashtra",no,no',
 ].join('\n');
 
-function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisabled, onPrint }) {
-  const extra = patientExtraInfoSampleData[patient.id] || {};
+function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisabled, onPrint, ipdAdmissions, patientExtraInfo }) {
+  const extra = (patientExtraInfo || patientExtraInfoSampleData)[patient.id] || {};
   const display = (value) => (value && String(value).trim() ? value : '-');
   const infoFields = [
     ['Guardian', patient.guardianName],
@@ -290,7 +297,7 @@ function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisa
     ['TPA Validity', extra.tpaValidity],
     ['National ID', extra.nationalId],
   ];
-  const visibleModules = modules.filter((key) => (patientReportsSampleData[patient.id]?.[key] || []).length > 0);
+  const visibleModules = modules.filter((key) => getReportRowsForModule(patient.id, key, ipdAdmissions).length > 0);
   const reportModules = REPORT_MODULES.filter((module) => visibleModules.includes(module.key));
 
   return (
@@ -328,7 +335,7 @@ function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisa
         {reportModules.length === 0 ? (
           <div className="patient-no-reports">No visit reports available for this patient.</div>
         ) : reportModules.map((module) => {
-          const rows = patientReportsSampleData[patient.id][module.key];
+          const rows = getReportRowsForModule(patient.id, module.key, ipdAdmissions);
           return (
             <section className="patient-report-card" key={module.key}>
               <div className="patient-report-card-head">
@@ -380,8 +387,12 @@ function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisa
   );
 }
 
-function PatientsPage() {
-  const [patients, setPatients] = useState(patientsSampleData);
+function PatientsPage({ ipdAdmissions, patients: patientsProp, setPatients: setPatientsProp, patientExtraInfo: patientExtraInfoProp }) {
+  const [localPatients, setLocalPatients] = useState(patientsSampleData);
+  const [localExtraInfo] = useState(patientExtraInfoSampleData);
+  const patients = patientsProp ?? localPatients;
+  const setPatients = setPatientsProp ?? setLocalPatients;
+  const patientExtraInfo = patientExtraInfoProp ?? localExtraInfo;
   const [view, setView] = useState('all');
   const [search, setSearch] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -537,7 +548,7 @@ function PatientsPage() {
       setModuleMenu(null);
       return;
     }
-    const modules = getPatientModuleKeys(patient.id);
+    const modules = getPatientModuleKeys(patient.id, ipdAdmissions);
     if (modules.length === 0) return;
 
     const rect = trigger.getBoundingClientRect();
@@ -554,7 +565,7 @@ function PatientsPage() {
   };
 
   const openDetails = (patient, modules = null) => {
-    setDetails({ patient, modules: modules ?? getPatientModuleKeys(patient.id) });
+    setDetails({ patient, modules: modules ?? getPatientModuleKeys(patient.id, ipdAdmissions) });
     setModuleMenu(null);
   };
 
@@ -721,7 +732,13 @@ function PatientsPage() {
 
   return (
     <div className="patients-page">
-      <DashboardHeader title="Patients" onNewPatient={openAddModal} />
+      <DashboardHeader
+        title="Patients"
+        breadcrumb="Patients"
+        searchValue={search}
+        onSearchChange={handleSearch}
+        onNewPatient={openAddModal}
+      />
 
       <div className="patients-content">
         <div className="patients-heading">
@@ -866,7 +883,7 @@ function PatientsPage() {
                     </td>
                     <td className="patients-action-col">
                       <div className="patients-action-buttons">
-                        {patient.dead !== 'yes' && getPatientModuleKeys(patient.id).length > 0 && (
+                        {patient.dead !== 'yes' && getPatientModuleKeys(patient.id, ipdAdmissions).length > 0 && (
                           <button
                             type="button"
                             className="patients-action-btn"
@@ -1003,6 +1020,8 @@ function PatientsPage() {
           onEdit={openEditModal}
           onToggleDisabled={handleToggleDisabled}
           onPrint={setPrintPayload}
+          ipdAdmissions={ipdAdmissions}
+          patientExtraInfo={patientExtraInfo}
         />
       )}
 
