@@ -27,7 +27,14 @@ const notifications = [
   { id: 3, title: 'Bed B-204 marked available', time: '35 min ago' },
 ];
 
-function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'Dashboard' }) {
+function DashboardHeader({
+  searchValue = '',
+  onSearchChange,
+  onNewPatient,
+  title = 'Dashboard',
+  breadcrumb,
+}) {
+  const currentBreadcrumb = breadcrumb ?? title;
   const [openMenu, setOpenMenu] = useState(null);
   const headerRef = useRef(null);
 
@@ -50,6 +57,11 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
     <header className="dashboard-header" ref={headerRef}>
       <div className="dashboard-header-left">
         <div>
+          <p className="breadcrumb">
+            <span>Home</span>
+            <span className="breadcrumb-separator">/</span>
+            <span className="breadcrumb-current">{currentBreadcrumb}</span>
+          </p>
           <h1 className="page-title">{title}</h1>
         </div>
       </div>
@@ -64,7 +76,7 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
             className="header-search-input"
             placeholder="Search patient, doctor, appointment..."
             value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
+            onChange={(event) => onSearchChange?.(event.target.value)}
           />
         </label>
 
