@@ -15,11 +15,22 @@ const BellIcon = () => (
   </svg>
 );
 
+const GlobeIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18" />
+    <path d="M12 3a15 15 0 0 1 0 18" />
+    <path d="M12 3a15 15 0 0 0 0 18" />
+  </svg>
+);
+
 const ChevronDownIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
+
+const languages = ['English', 'हिंदी', 'मराठी'];
 
 const notifications = [
   { id: 1, title: 'New appointment booked', time: '2 min ago' },
@@ -27,7 +38,14 @@ const notifications = [
   { id: 3, title: 'Bed B-204 marked available', time: '35 min ago' },
 ];
 
-function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'Dashboard' }) {
+function DashboardHeader({
+  searchValue = '',
+  onSearchChange,
+  onNewPatient,
+  title = 'Dashboard',
+  breadcrumb = 'Dashboard',
+}) {
+  const [language, setLanguage] = useState('English');
   const [openMenu, setOpenMenu] = useState(null);
   const headerRef = useRef(null);
 
@@ -46,10 +64,20 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
     setOpenMenu((current) => (current === menuName ? null : menuName));
   };
 
+  const handleLanguageSelect = (value) => {
+    setLanguage(value);
+    setOpenMenu(null);
+  };
+
   return (
     <header className="dashboard-header" ref={headerRef}>
       <div className="dashboard-header-left">
         <div>
+          <p className="breadcrumb">
+            <span>Home</span>
+            <span className="breadcrumb-separator">/</span>
+            <span className="breadcrumb-current">{breadcrumb}</span>
+          </p>
           <h1 className="page-title">{title}</h1>
         </div>
       </div>
@@ -64,7 +92,7 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
             className="header-search-input"
             placeholder="Search patient, doctor, appointment..."
             value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
+            onChange={(event) => onSearchChange?.(event.target.value)}
           />
         </label>
 
@@ -94,6 +122,41 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
                   >
                     <span className="notification-title">{item.title}</span>
                     <span className="notification-time">{item.time}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="header-dropdown-wrap">
+            <button
+              type="button"
+              className="header-chip-btn"
+              aria-label="Language selector"
+              aria-expanded={openMenu === 'language'}
+              aria-haspopup="true"
+              onClick={() => toggleMenu('language')}
+            >
+              <span className="chip-icon">
+                <GlobeIcon />
+              </span>
+              <span className="chip-label">{language}</span>
+              <span className="chip-caret">
+                <ChevronDownIcon />
+              </span>
+            </button>
+
+            {openMenu === 'language' && (
+              <div className="header-dropdown" role="menu">
+                <p className="dropdown-title">Language</p>
+                {languages.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={`dropdown-item ${language === item ? 'is-selected' : ''}`}
+                    onClick={() => handleLanguageSelect(item)}
+                  >
+                    {item}
                   </button>
                 ))}
               </div>
