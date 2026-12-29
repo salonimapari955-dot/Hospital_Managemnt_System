@@ -260,3 +260,598 @@
     text-align: right;
   }
 }
+
+/* ==========================================================
+   Full-screen Add Patient (IPD Admission) overlay
+   ========================================================== */
+.ipd-admission-overlay {
+  z-index: 130;
+  background: #F4F7FB;
+}
+
+.ipd-admission-header {
+  gap: 12px;
+  min-height: 64px;
+}
+
+.ipd-admission-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.ipd-header-search-wrap {
+  position: relative;
+  width: min(420px, 100%);
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.ipd-header-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #64748B;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.ipd-header-search svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #64748B;
+}
+
+.ipd-header-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #0F172A;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.ipd-header-search input::placeholder {
+  color: #94A3B8;
+}
+
+.ipd-header-search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #FFFFFF;
+  border: 1px solid #D7DFEA;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.ipd-header-search-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid #EEF2F7;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ipd-header-search-item:last-child {
+  border-bottom: none;
+}
+
+.ipd-header-search-item:hover:not(:disabled) {
+  background: #F1F6FF;
+}
+
+.ipd-header-search-item.is-blocked {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #FAFAFA;
+}
+
+.ipd-header-search-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.ipd-header-search-id {
+  color: #0052CC;
+  font-weight: 600;
+}
+
+.ipd-header-search-meta {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.ipd-header-search-empty {
+  padding: 12px;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ipd-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 6px;
+  background: transparent;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ipd-header-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ipd-header-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.ipd-header-btn--primary {
+  background: #FFFFFF;
+  color: #0052CC;
+  border-color: #FFFFFF;
+}
+
+.ipd-header-btn--primary:hover {
+  background: #EEF4FF;
+}
+
+/* Admission form layout */
+.ipd-admission-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ipd-admission-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.ipd-admission-left,
+.ipd-admission-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ipd-panel {
+  background: #FFFFFF;
+  border: 1px solid #E5E9F0;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.ipd-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #E5E9F0;
+  background: #FBFCFE;
+}
+
+.ipd-panel-head h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.ipd-selected-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #E8F1FF;
+  color: #0052CC;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ipd-inline-error {
+  margin: 0;
+  padding: 10px 18px 0;
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Patient card */
+.ipd-patient-card {
+  padding: 18px;
+}
+
+.ipd-patient-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #EDF1F5;
+}
+
+.ipd-patient-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #DCE8FB;
+  color: #0052CC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ipd-patient-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ipd-patient-card-name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ipd-patient-card-name strong {
+  font-size: 16px;
+  color: #0F172A;
+}
+
+.ipd-patient-card-name span {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ipd-patient-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+
+.ipd-patient-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ipd-patient-field span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.ipd-patient-field strong {
+  font-size: 13px;
+  color: #1E293B;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+/* Form grids */
+.ipd-form-grid {
+  display: grid;
+  gap: 14px 16px;
+  padding: 18px;
+}
+
+.ipd-form-grid--1 {
+  grid-template-columns: 1fr;
+}
+
+.ipd-form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ipd-form-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ipd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ipd-field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ipd-field input,
+.ipd-field select,
+.ipd-field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #D7DFEA;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.ipd-field textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.ipd-field input:focus,
+.ipd-field select:focus,
+.ipd-field textarea:focus {
+  border-color: #0052CC;
+  box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.08);
+}
+
+.ipd-field input[readonly] {
+  background: #F7F9FC;
+  color: #475569;
+}
+
+.ipd-field select:disabled,
+.ipd-field input:disabled {
+  background: #F3F5F8;
+  color: #94A3B8;
+  cursor: not-allowed;
+}
+
+.ipd-field--full {
+  grid-column: 1 / -1;
+}
+
+.ipd-field--span-2 {
+  grid-column: span 2;
+}
+
+.ipd-req {
+  color: #DC2626;
+}
+
+.ipd-muted {
+  color: #64748B;
+  font-weight: 500;
+  font-size: 11px;
+}
+
+.ipd-error {
+  color: #DC2626;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Footer */
+.ipd-admission-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  background: #FFFFFF;
+  border-top: 1px solid #E5E9F0;
+  flex-shrink: 0;
+}
+
+/* New Patient modal (above admission screen) */
+.ipd-new-patient-backdrop {
+  z-index: 150;
+  align-items: flex-start;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.ipd-new-patient-modal {
+  width: min(1120px, 100%);
+  max-width: 1120px;
+  margin: auto;
+}
+
+.ipd-new-patient-body {
+  padding: 0 0 8px;
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+.ipd-section-title {
+  margin: 0;
+  padding: 16px 18px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0052CC;
+}
+
+.ipd-age-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ipd-age-row input {
+  min-width: 0;
+}
+
+/* Photo upload */
+.ipd-photo-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 12px;
+  border: 1px dashed #94A3B8;
+  border-radius: 8px;
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ipd-photo-drop:hover {
+  border-color: #0052CC;
+  background: #F1F6FF;
+}
+
+.ipd-photo-drop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.ipd-photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ipd-photo-placeholder strong {
+  font-size: 13px;
+  color: #334155;
+}
+
+.ipd-photo-placeholder span {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 400;
+}
+
+.ipd-photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  pointer-events: none;
+}
+
+.ipd-photo-preview img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #D7DFEA;
+  background: #fff;
+}
+
+.ipd-photo-preview span {
+  font-size: 12px;
+  color: #334155;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .ipd-admission-body {
+    grid-template-columns: 1fr;
+  }
+  .ipd-patient-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .ipd-form-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ipd-patient-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ipd-admission-header {
+    align-items: flex-start;
+  }
+  .ipd-admission-header-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .ipd-header-search-wrap {
+    max-width: none;
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .ipd-admission-body {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+  .ipd-form-grid--2,
+  .ipd-form-grid--3,
+  .ipd-patient-fields {
+    grid-template-columns: 1fr;
+  }
+  .ipd-field--span-2 {
+    grid-column: span 1;
+  }
+  .ipd-admission-footer {
+    padding: 12px 14px;
+  }
+  .ipd-new-patient-backdrop {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 520px) {
+  .ipd-age-row {
+    grid-template-columns: 1fr;
+  }
+}

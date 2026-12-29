@@ -278,8 +278,8 @@ const SAMPLE_IMPORT_CSV = [
   'PAT-1017,Arjun Kale,2007-08-19,Male,90000 00017,Sandeep Kale,"Trimurti Chowk, Nashik, Maharashtra",no,no',
 ].join('\n');
 
-function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisabled, onPrint, ipdAdmissions }) {
-  const extra = patientExtraInfoSampleData[patient.id] || {};
+function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisabled, onPrint, ipdAdmissions, patientExtraInfo }) {
+  const extra = (patientExtraInfo || patientExtraInfoSampleData)[patient.id] || {};
   const display = (value) => (value && String(value).trim() ? value : '-');
   const infoFields = [
     ['Guardian', patient.guardianName],
@@ -387,8 +387,13 @@ function PatientDetailsOverlay({ patient, modules, onClose, onEdit, onToggleDisa
   );
 }
 
-function PatientsPage({ ipdAdmissions }) {
-  const [patients, setPatients] = useState(patientsSampleData);
+function PatientsPage({ ipdAdmissions, patients: patientsProp, setPatients: setPatientsProp, patientExtraInfo: patientExtraInfoProp, setPatientExtraInfo: setPatientExtraInfoProp }) {
+  const [localPatients, setLocalPatients] = useState(patientsSampleData);
+  const [localExtraInfo, setLocalExtraInfo] = useState(patientExtraInfoSampleData);
+  const patients = patientsProp ?? localPatients;
+  const setPatients = setPatientsProp ?? setLocalPatients;
+  const patientExtraInfo = patientExtraInfoProp ?? localExtraInfo;
+  const setPatientExtraInfo = setPatientExtraInfoProp ?? setLocalExtraInfo;
   const [view, setView] = useState('all');
   const [search, setSearch] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -1017,6 +1022,7 @@ function PatientsPage({ ipdAdmissions }) {
           onToggleDisabled={handleToggleDisabled}
           onPrint={setPrintPayload}
           ipdAdmissions={ipdAdmissions}
+          patientExtraInfo={patientExtraInfo}
         />
       )}
 

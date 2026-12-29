@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import DashboardHeader from './DashboardHeader';
-import { formatAge, patientsSampleData } from './patientsSampleData';
+import { calculateAge, formatAge } from './patientsSampleData';
 import {
   formatCreditLimit,
   getFreeBeds,
+  getFreeBedsByGroup,
   getNextIpdMeta,
+  getNextPatientId,
+  IPD_BED_GROUPS,
   IPD_CONSULTANT_DOCTORS,
-  patientExtraInfoSampleData,
+  IPD_ICD10_DIAGNOSES,
+  IPD_ICD10_GROUPS,
+  IPD_SYMPTOM_TYPES,
 } from './patientReportsSampleData';
 import '../styles/PatientsPage.css';
 import '../styles/IpdPage.css';
@@ -141,9 +146,89 @@ function display(value) {
   return value !== undefined && value !== null && String(value).trim() !== '' ? value : '-';
 }
 
-function IpdDetailsOverlay({ admission, onClose, onRequestDischarge }) {
+function ageFromDob(dob) {
+  if (!dob) return { ageYears: '', ageMonths: '', ageDays: '' };
+  const { years, months, days } = calculateAge(dob);
+  if (Number.isNaN(years)) return { ageYears: '', ageMonths: '', ageDays: '' };
+  return { ageYears: String(years), ageMonths: String(months), ageDays: String(days) };
+}
+
+function dobFromAge(years, months, days) {
+  if (years === '' && months === '' && days === '') return '';
+  const y = Number(years || 0);
+  const m = Number(months || 0);
+  const d = Number(days || 0);
+  if ([y, m, d].some((n) => !Number.isFinite(n) || n < 0)) return '';
+  const today = new Date();
+  const dt = new Date(today.getFullYear() - y, today.getMonth() - m, today.getDate() - d);
+  if (Number.isNaN(dt.getTime())) return '';
+  const yyyy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isValidPhone(value) {
+  return /^\d{10}$/.test(value.replace(/\s+/g, ''));
+}
+
+function emptyAdmissionForm() {
+  return {
+    patientId: '',
+    admissionDate: todayIso(),
+    caseId: '',
+    tpa: '',
+    casualty: 'No',
+    oldPatient: 'No',
+    creditLimit: '20000',
+    reference: '',
+    doctor: '',
+    bedGroup: '',
+    bedNumber: '',
+    liveConsultation: 'No',
+    isAntenatal: 'No',
+    symptomType: '',
+    symptomTitle: '',
+    symptomDescription: '',
+    icd10Group: '',
+    icd10Diagnosis: '',
+    note: '',
+    previousMedicalIssue: '',
+  };
+}
+
+function emptyNewPatientForm() {
+  return {
+    name: '',
+    guardianName: '',
+    phone: '',
+    gender: '',
+    dob: '',
+    ageYears: '',
+    ageMonths: '',
+    ageDays: '',
+    bloodGroup: '',
+    maritalStatus: '',
+    email: '',
+    address: '',
+    nationalId: '',
+    photo: '',
+    photoName: '',
+    allergies: '',
+    remarks: '',
+    tpa: '',
+    tpaId: '',
+    tpaValidity: '',
+  };
+}
+
+function IpdDetailsOverlay({ admission, onClose, onRequestDischarge, patientExtraInfo }) {
   const patient = admission.patient || {};
-  const extra = patientExtraInfoSampleData[admission.patientId] || {};
+  const extra = (patientExtraInfo || {})[admission.patientId] || {};
   const isDischarged = Boolean(admission.dischargeDate);
 
   const patientFields = [
@@ -232,19 +317,174 @@ function IpdDetailsOverlay({ admission, onClose, onRequestDischarge }) {
   );
 }
 
-function emptyIpdForm() {
-  return {
-    patientId: '',
-    doctor: '',
-    bed: '',
-    admissionDate: todayIso(),
-    isAntenatal: 'No',
-    previousMedicalIssue: '',
-    creditLimit: '',
+function NewPatientModal({ form, setForm, errors, onClose, onSave }) {
+  const handleChange = (field, value) => {
+    setForm((current) => {
+      const next = { ...current, [field]: value };
+      if (field === 'dob') {
+        const age = ageFromDob(value);
+        next.ageYears = age.ageYears;
+        next.ageMonths = age.ageMonths;
+        next.ageDays = age.ageDays;
+      }
+      if (field === 'ageYears' || field === 'ageMonths' || field === 'ageDays') {
+        const years = field === 'ageYears' ? value : current.ageYears;
+        const months = field === 'ageMonths' ? value : current.ageMonths;
+        const days = field === 'ageDays' ? value : current.ageDays;
+        const dob = dobFromAge(years, months, days);
+        if (dob) next.dob = dob;
+      }
+      return next;
+    });
   };
+
+  const handlePhoto = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((current) => ({ ...current, photo: String(reader.result || ''), photoName: file.name }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onDrop = (event) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) handlePhoto(file);
+  };
+
+  return (
+    <div className="patients-modal-backdrop ipd-new-patient-backdrop" onClick={onClose}>
+      <div className="patients-modal patients-modal--form ipd-new-patient-modal" role="dialog" aria-modal="true" aria-label="New Patient" onClick={(event) => event.stopPropagation()}>
+        <div className="patients-modal-header">
+          <h4>New Patient</h4>
+          <button type="button" className="patients-modal-close" aria-label="Close" onClick={onClose}><CloseIcon /></button>
+        </div>
+        <form onSubmit={onSave} noValidate>
+          <div className="ipd-new-patient-body">
+            <h5 className="ipd-section-title">Patient Information</h5>
+            <div className="ipd-form-grid ipd-form-grid--3">
+              <label className="ipd-field">
+                <span>Name <span className="ipd-req">*</span></span>
+                <input type="text" value={form.name} onChange={(e) => handleChange('name', e.target.value)} placeholder="Enter patient name" />
+                {errors.name && <em className="ipd-error">{errors.name}</em>}
+              </label>
+              <label className="ipd-field">
+                <span>Guardian Name</span>
+                <input type="text" value={form.guardianName} onChange={(e) => handleChange('guardianName', e.target.value)} placeholder="Enter guardian name" />
+              </label>
+              <label className="ipd-field">
+                <span>Phone</span>
+                <input type="text" value={form.phone} onChange={(e) => handleChange('phone', e.target.value)} placeholder="10-digit phone number" />
+                {errors.phone && <em className="ipd-error">{errors.phone}</em>}
+              </label>
+              <label className="ipd-field">
+                <span>Gender</span>
+                <select value={form.gender} onChange={(e) => handleChange('gender', e.target.value)}>
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label className="ipd-field">
+                <span>Date of Birth</span>
+                <input type="date" value={form.dob} onChange={(e) => handleChange('dob', e.target.value)} />
+                {errors.dob && <em className="ipd-error">{errors.dob}</em>}
+              </label>
+              <div className="ipd-field">
+                <span>Age <span className="ipd-req">*</span> <span className="ipd-muted">(Year, Month, Day)</span></span>
+                <div className="ipd-age-row">
+                  <input type="number" min="0" placeholder="Year" value={form.ageYears} onChange={(e) => handleChange('ageYears', e.target.value)} aria-label="Age years" />
+                  <input type="number" min="0" max="11" placeholder="Month" value={form.ageMonths} onChange={(e) => handleChange('ageMonths', e.target.value)} aria-label="Age months" />
+                  <input type="number" min="0" max="31" placeholder="Day" value={form.ageDays} onChange={(e) => handleChange('ageDays', e.target.value)} aria-label="Age days" />
+                </div>
+                {errors.age && <em className="ipd-error">{errors.age}</em>}
+              </div>
+              <label className="ipd-field">
+                <span>Blood Group</span>
+                <select value={form.bloodGroup} onChange={(e) => handleChange('bloodGroup', e.target.value)}>
+                  <option value="">Select</option>
+                  {['A+','A-','B+','B-','AB+','AB-','O+','O-'].map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+                </select>
+              </label>
+              <label className="ipd-field">
+                <span>Marital Status</span>
+                <select value={form.maritalStatus} onChange={(e) => handleChange('maritalStatus', e.target.value)}>
+                  <option value="">Select</option>
+                  <option value="Single">Single</option>
+                  <option value="Married">Married</option>
+                  <option value="Widowed">Widowed</option>
+                  <option value="Divorced">Divorced</option>
+                </select>
+              </label>
+              <label className="ipd-field">
+                <span>Email</span>
+                <input type="email" value={form.email} onChange={(e) => handleChange('email', e.target.value)} placeholder="name@example.com" />
+                {errors.email && <em className="ipd-error">{errors.email}</em>}
+              </label>
+              <label className="ipd-field ipd-field--span-2">
+                <span>Address</span>
+                <input type="text" value={form.address} onChange={(e) => handleChange('address', e.target.value)} placeholder="Enter address" />
+              </label>
+              <label className="ipd-field">
+                <span>National ID</span>
+                <input type="text" value={form.nationalId} onChange={(e) => handleChange('nationalId', e.target.value)} placeholder="Enter national ID" />
+              </label>
+              <div className="ipd-field">
+                <span>Patient Photo</span>
+                <label className="ipd-photo-drop" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+                  <input type="file" accept="image/*" onChange={(e) => handlePhoto(e.target.files?.[0])} />
+                  {form.photo ? (
+                    <span className="ipd-photo-preview">
+                      <img src={form.photo} alt="Patient preview" />
+                      <span>{form.photoName || 'Photo selected'}</span>
+                    </span>
+                  ) : (
+                    <span className="ipd-photo-placeholder">
+                      <strong>Drag & drop a photo here</strong>
+                      <span>or click to browse</span>
+                    </span>
+                  )}
+                </label>
+              </div>
+            </div>
+
+            <h5 className="ipd-section-title">Additional Information</h5>
+            <div className="ipd-form-grid ipd-form-grid--3">
+              <label className="ipd-field">
+                <span>Allergies</span>
+                <input type="text" value={form.allergies} onChange={(e) => handleChange('allergies', e.target.value)} placeholder="e.g. Penicillin, None" />
+              </label>
+              <label className="ipd-field">
+                <span>Remarks</span>
+                <input type="text" value={form.remarks} onChange={(e) => handleChange('remarks', e.target.value)} placeholder="Remarks" />
+              </label>
+              <label className="ipd-field">
+                <span>TPA</span>
+                <input type="text" value={form.tpa} onChange={(e) => handleChange('tpa', e.target.value)} placeholder="TPA provider" />
+              </label>
+              <label className="ipd-field">
+                <span>TPA ID</span>
+                <input type="text" value={form.tpaId} onChange={(e) => handleChange('tpaId', e.target.value)} placeholder="TPA ID" />
+              </label>
+              <label className="ipd-field">
+                <span>TPA Validity</span>
+                <input type="date" value={form.tpaValidity} onChange={(e) => handleChange('tpaValidity', e.target.value)} />
+              </label>
+            </div>
+          </div>
+          <div className="patients-modal-footer">
+            <button type="button" className="patients-btn patients-btn--secondary" onClick={onClose}>Cancel</button>
+            <button type="submit" className="patients-btn patients-btn--blue">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
-function IpdPage({ admissions, setAdmissions }) {
+function IpdPage({ admissions, setAdmissions, patients = [], setPatients, patientExtraInfo = {}, setPatientExtraInfo }) {
   const [view, setView] = useState('all');
   const [search, setSearch] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -252,15 +492,23 @@ function IpdPage({ admissions, setAdmissions }) {
   const [page, setPage] = useState(1);
   const [detailsIpdNo, setDetailsIpdNo] = useState(null);
   const [confirmDischarge, setConfirmDischarge] = useState(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [form, setForm] = useState(emptyIpdForm);
-  const [patientQuery, setPatientQuery] = useState('');
-  const [formErrors, setFormErrors] = useState({});
   const [notice, setNotice] = useState('');
+
+  // Admission screen state
+  const [admissionOpen, setAdmissionOpen] = useState(false);
+  const [admissionForm, setAdmissionForm] = useState(emptyAdmissionForm());
+  const [admissionErrors, setAdmissionErrors] = useState({});
+  const [admissionPatientQuery, setAdmissionPatientQuery] = useState('');
+  const [admissionDirty, setAdmissionDirty] = useState(false);
+
+  // New patient modal state
+  const [newPatientOpen, setNewPatientOpen] = useState(false);
+  const [newPatientForm, setNewPatientForm] = useState(emptyNewPatientForm());
+  const [newPatientErrors, setNewPatientErrors] = useState({});
 
   const enrichedRows = useMemo(() => {
     const patientMap = {};
-    patientsSampleData.forEach((patient) => {
+    patients.forEach((patient) => {
       patientMap[patient.id] = patient;
     });
 
@@ -275,7 +523,7 @@ function IpdPage({ admissions, setAdmissions }) {
         isDischarged: Boolean(admission.dischargeDate),
       };
     });
-  }, [admissions]);
+  }, [admissions, patients]);
 
   const columns = useMemo(
     () => (view === 'discharged' ? [...BASE_COLUMNS, DISCHARGE_DATE_COLUMN] : BASE_COLUMNS),
@@ -322,34 +570,6 @@ function IpdPage({ admissions, setAdmissions }) {
   const pageRows = filteredRows.slice(startIndex, startIndex + rowsPerPage);
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
 
-  const freeBeds = useMemo(() => getFreeBeds(admissions), [admissions]);
-
-  const availablePatients = useMemo(() => {
-    const currentPatientIds = new Set(
-      admissions.filter((item) => !item.dischargeDate).map((item) => item.patientId),
-    );
-    return patientsSampleData.filter(
-      (patient) => patient.dead !== 'yes' && !currentPatientIds.has(patient.id),
-    );
-  }, [admissions]);
-
-  const filteredPatientOptions = useMemo(() => {
-    const query = patientQuery.trim().toLowerCase();
-    if (!query) return availablePatients;
-    return availablePatients.filter((patient) => (
-      patient.name.toLowerCase().includes(query)
-      || patient.id.toLowerCase().includes(query)
-      || patient.phone.toLowerCase().includes(query)
-    ));
-  }, [availablePatients, patientQuery]);
-
-  const selectedFormPatient = useMemo(
-    () => patientsSampleData.find((patient) => patient.id === form.patientId) || null,
-    [form.patientId],
-  );
-
-  const nextMeta = useMemo(() => getNextIpdMeta(admissions), [admissions]);
-
   const detailsAdmission = useMemo(
     () => (detailsIpdNo ? enrichedRows.find((row) => row.ipdNo === detailsIpdNo) || null : null),
     [detailsIpdNo, enrichedRows],
@@ -375,19 +595,66 @@ function IpdPage({ admissions, setAdmissions }) {
     setPage(1);
   };
 
-  const openAddModal = () => {
-    setForm(emptyIpdForm());
-    setPatientQuery('');
-    setFormErrors({});
-    setAddOpen(true);
+  const openAdmission = () => {
+    const next = getNextIpdMeta(admissions);
+    setAdmissionForm({ ...emptyAdmissionForm(), caseId: next.caseId });
+    setAdmissionErrors({});
+    setAdmissionPatientQuery('');
+    setAdmissionDirty(false);
+    setAdmissionOpen(true);
   };
 
-  const selectFormPatient = (patientId) => {
-    setForm((current) => ({ ...current, patientId }));
-    setFormErrors((current) => ({ ...current, patientId: undefined }));
+  const closeAdmission = () => {
+    if (admissionDirty && !window.confirm('Discard the entered admission details?')) return;
+    setAdmissionOpen(false);
+    setNewPatientOpen(false);
   };
 
-  const handleFormSubmit = (event) => {
+  const updateAdmission = (patch) => {
+    setAdmissionForm((current) => ({ ...current, ...patch }));
+    setAdmissionDirty(true);
+  };
+
+  const selectedPatient = useMemo(
+    () => patients.find((patient) => patient.id === admissionForm.patientId) || null,
+    [patients, admissionForm.patientId],
+  );
+  const selectedPatientExtra = selectedPatient ? (patientExtraInfo[selectedPatient.id] || {}) : {};
+
+  const currentAdmissionIds = useMemo(() => new Set(
+    admissions.filter((item) => !item.dischargeDate).map((item) => item.patientId),
+  ), [admissions]);
+
+  const patientSearchResults = useMemo(() => {
+    const query = admissionPatientQuery.trim().toLowerCase();
+    if (!query) return [];
+    return patients.filter((patient) => {
+      if (patient.dead === 'yes') return false;
+      return patient.name.toLowerCase().includes(query) || patient.id.toLowerCase().includes(query);
+    }).slice(0, 8);
+  }, [patients, admissionPatientQuery]);
+
+  const selectPatientForAdmission = (patient) => {
+    if (currentAdmissionIds.has(patient.id)) {
+      setAdmissionErrors((current) => ({ ...current, patientId: 'This patient is already admitted.' }));
+      return;
+    }
+    const extra = patientExtraInfo[patient.id] || {};
+    updateAdmission({
+      patientId: patient.id,
+      tpa: extra.tpa || '',
+      isAntenatal: patient.gender === 'Female' ? admissionForm.isAntenatal : 'No',
+    });
+    setAdmissionPatientQuery('');
+    setAdmissionErrors((current) => ({ ...current, patientId: undefined }));
+  };
+
+  const freeBedsForGroup = useMemo(
+    () => (admissionForm.bedGroup ? getFreeBedsByGroup(admissions, admissionForm.bedGroup) : []),
+    [admissions, admissionForm.bedGroup],
+  );
+
+  const handleAdmissionSave = (event) => {
     event.preventDefault();
     const errors = {};
     const currentFreeBeds = getFreeBeds(admissions);
@@ -395,48 +662,147 @@ function IpdPage({ admissions, setAdmissions }) {
       admissions.filter((item) => !item.dischargeDate).map((item) => item.patientId),
     );
 
-    if (!form.patientId) {
-      errors.patientId = 'Select an existing patient to admit.';
-    } else if (currentAdmittedIds.has(form.patientId)) {
-      errors.patientId = 'This patient already has a current IPD admission.';
+    if (!admissionForm.patientId) {
+      errors.patientId = 'Select a patient.';
+    } else if (currentAdmittedIds.has(admissionForm.patientId)) {
+      errors.patientId = 'This patient is already admitted.';
     }
-    if (!form.doctor) errors.doctor = 'Select a consultant doctor.';
-    if (!form.bed) errors.bed = 'Select a bed.';
-    else if (!currentFreeBeds.includes(form.bed)) errors.bed = 'Selected bed is no longer free.';
-    if (!form.admissionDate) errors.admissionDate = 'Admission date is required.';
-    if (String(form.creditLimit).trim() === '' || Number.isNaN(Number(form.creditLimit))) {
+    if (!admissionForm.admissionDate) errors.admissionDate = 'Admission date is required.';
+    if (String(admissionForm.creditLimit).trim() === '' || Number.isNaN(Number(admissionForm.creditLimit))) {
       errors.creditLimit = 'Enter a valid credit limit.';
-    } else if (Number(form.creditLimit) < 0) {
+    } else if (Number(admissionForm.creditLimit) < 0) {
       errors.creditLimit = 'Credit limit cannot be negative.';
     }
+    if (!admissionForm.doctor) errors.doctor = 'Select a consultant doctor.';
+    if (!admissionForm.bedNumber) errors.bedNumber = 'Select a bed number.';
+    else if (!currentFreeBeds.includes(admissionForm.bedNumber)) errors.bedNumber = 'Selected bed is no longer free.';
 
-    setFormErrors(errors);
+    setAdmissionErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     const freshMeta = getNextIpdMeta(admissions);
     const newAdmission = {
       ipdNo: freshMeta.ipdNo,
       caseId: freshMeta.caseId,
-      patientId: form.patientId,
+      patientId: admissionForm.patientId,
       generatedBy: 'Admin',
-      doctor: form.doctor,
-      bed: form.bed,
-      admissionDate: form.admissionDate,
+      doctor: admissionForm.doctor,
+      bed: admissionForm.bedNumber,
+      admissionDate: admissionForm.admissionDate,
       dischargeDate: '',
-      isAntenatal: form.isAntenatal,
-      previousMedicalIssue: form.previousMedicalIssue.trim(),
-      creditLimit: Math.round(Number(form.creditLimit) * 100) / 100,
+      isAntenatal: admissionForm.isAntenatal,
+      previousMedicalIssue: admissionForm.previousMedicalIssue.trim(),
+      creditLimit: Math.round(Number(admissionForm.creditLimit) * 100) / 100,
+      tpa: admissionForm.tpa.trim(),
+      casualty: admissionForm.casualty,
+      oldPatient: admissionForm.oldPatient,
+      reference: admissionForm.reference.trim(),
+      liveConsultation: admissionForm.liveConsultation,
+      bedGroup: admissionForm.bedGroup,
+      symptomType: admissionForm.symptomType,
+      symptomTitle: admissionForm.symptomTitle.trim(),
+      symptomDescription: admissionForm.symptomDescription.trim(),
+      icd10Group: admissionForm.icd10Group,
+      icd10Diagnosis: admissionForm.icd10Diagnosis,
+      note: admissionForm.note.trim(),
     };
 
     setAdmissions((current) => [newAdmission, ...current]);
-    setAddOpen(false);
+    setAdmissionOpen(false);
+    setNewPatientOpen(false);
+    setAdmissionDirty(false);
     setView('all');
     setSearch('');
     setSortConfig({ key: null, direction: 'asc' });
     setPage(1);
 
-    const patientName = selectedFormPatient?.name || newAdmission.patientId;
+    const patientName = selectedPatient?.name || newAdmission.patientId;
     showNotice(`Admitted ${patientName} (${newAdmission.ipdNo}, Case ${newAdmission.caseId}) to bed ${newAdmission.bed}.`);
+  };
+
+  const openNewPatient = () => {
+    setNewPatientForm(emptyNewPatientForm());
+    setNewPatientErrors({});
+    setNewPatientOpen(true);
+  };
+
+  const closeNewPatient = () => {
+    const hasData = Object.entries(newPatientForm).some(([k, v]) => String(v || '').trim() !== '');
+    if (hasData && !window.confirm('Discard the entered patient details?')) return;
+    setNewPatientOpen(false);
+  };
+
+  const handleNewPatientSave = (event) => {
+    event.preventDefault();
+    const errors = {};
+    if (!newPatientForm.name.trim()) errors.name = 'Name is required.';
+    const hasAge = [newPatientForm.ageYears, newPatientForm.ageMonths, newPatientForm.ageDays].some((v) => String(v).trim() !== '');
+    if (!hasAge && !newPatientForm.dob) errors.age = 'Age is required.';
+    if (hasAge) {
+      const y = Number(newPatientForm.ageYears || 0);
+      const m = Number(newPatientForm.ageMonths || 0);
+      const d = Number(newPatientForm.ageDays || 0);
+      if ([y, m, d].some((n) => !Number.isFinite(n) || n < 0)) errors.age = 'Enter a valid age.';
+      if (m > 11) errors.age = 'Months must be 0-11.';
+      if (d > 31) errors.age = 'Days must be 0-31.';
+    }
+    if (newPatientForm.dob) {
+      const birth = new Date(`${newPatientForm.dob}T00:00:00`);
+      if (Number.isNaN(birth.getTime()) || birth > new Date()) errors.dob = 'Enter a valid date of birth.';
+    }
+    if (!newPatientForm.phone.trim()) {
+      errors.phone = 'Phone number is required.';
+    } else if (!isValidPhone(newPatientForm.phone)) {
+      errors.phone = 'Enter a valid 10-digit phone number.';
+    }
+    if (newPatientForm.email.trim() && !isValidEmail(newPatientForm.email.trim())) {
+      errors.email = 'Enter a valid email address.';
+    }
+
+    setNewPatientErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    const id = getNextPatientId(patients);
+    const dob = newPatientForm.dob || dobFromAge(newPatientForm.ageYears, newPatientForm.ageMonths, newPatientForm.ageDays);
+    const newPatient = {
+      id,
+      name: newPatientForm.name.trim(),
+      dob,
+      gender: newPatientForm.gender || '',
+      phone: newPatientForm.phone.trim(),
+      guardianName: newPatientForm.guardianName.trim(),
+      address: newPatientForm.address.trim(),
+      dead: 'no',
+      disabled: 'no',
+      photo: newPatientForm.photo || '',
+    };
+    const extra = {
+      bloodGroup: newPatientForm.bloodGroup,
+      maritalStatus: newPatientForm.maritalStatus,
+      email: newPatientForm.email.trim(),
+      allergies: newPatientForm.allergies.trim(),
+      remarks: newPatientForm.remarks.trim(),
+      tpa: newPatientForm.tpa.trim(),
+      tpaId: newPatientForm.tpaId.trim(),
+      tpaValidity: newPatientForm.tpaValidity,
+      nationalId: newPatientForm.nationalId.trim(),
+      photo: newPatientForm.photo || '',
+    };
+
+    if (typeof setPatients === 'function') setPatients((current) => [newPatient, ...current]);
+    if (typeof setPatientExtraInfo === 'function') setPatientExtraInfo((current) => ({ ...current, [id]: extra }));
+
+    // Select on admission screen and keep anything typed there.
+    setAdmissionForm((current) => ({
+      ...current,
+      patientId: id,
+      tpa: extra.tpa || current.tpa,
+    }));
+    setAdmissionDirty(true);
+    setAdmissionErrors((current) => ({ ...current, patientId: undefined }));
+    setAdmissionPatientQuery('');
+    setNewPatientOpen(false);
+    showNotice(`Patient ${newPatient.name} (${id}) created and selected.`);
   };
 
   const confirmDischargeNow = () => {
@@ -493,7 +859,7 @@ function IpdPage({ admissions, setAdmissions }) {
   };
 
   const handlePdf = () => {
-    showNotice(`Print dialog ready for ${filteredRows.length} rows — choose "Save as PDF".`);
+    showNotice(`Print dialog ready for ${filteredRows.length} rows - choose "Save as PDF".`);
     window.print();
   };
 
@@ -548,6 +914,28 @@ function IpdPage({ admissions, setAdmissions }) {
     }
   };
 
+  const selectedPatientDisplay = selectedPatient ? {
+    name: selectedPatient.name,
+    id: selectedPatient.id,
+    guardian: selectedPatient.guardianName,
+    gender: selectedPatient.gender,
+    bloodGroup: selectedPatientExtra.bloodGroup,
+    maritalStatus: selectedPatientExtra.maritalStatus,
+    age: selectedPatient.dob ? formatAge(selectedPatient.dob) : '',
+    phone: selectedPatient.phone,
+    email: selectedPatientExtra.email,
+    address: selectedPatient.address,
+    tpa: selectedPatientExtra.tpa,
+    tpaId: selectedPatientExtra.tpaId,
+    tpaValidity: selectedPatientExtra.tpaValidity,
+    nationalId: selectedPatientExtra.nationalId,
+    allergies: selectedPatientExtra.allergies,
+    remarks: selectedPatientExtra.remarks,
+    photo: selectedPatient.photo || selectedPatientExtra.photo || '',
+  } : null;
+
+  const isFemale = (selectedPatient?.gender || '').toLowerCase() === 'female';
+
   return (
     <div className="patients-page">
       <DashboardHeader
@@ -555,7 +943,7 @@ function IpdPage({ admissions, setAdmissions }) {
         breadcrumb="IPD"
         searchValue={search}
         onSearchChange={handleSearch}
-        onNewPatient={openAddModal}
+        onNewPatient={openAdmission}
       />
 
       <div className="patients-content">
@@ -565,7 +953,7 @@ function IpdPage({ admissions, setAdmissions }) {
               {view === 'discharged' ? 'Discharged Patient' : 'IPD Patient'}
             </h3>
             <div className="patients-header-actions">
-              <button type="button" className="patients-btn patients-btn--blue" onClick={openAddModal}>
+              <button type="button" className="patients-btn patients-btn--blue" onClick={openAdmission}>
                 <PlusIcon />
                 <span>Add Patient</span>
               </button>
@@ -716,11 +1104,285 @@ function IpdPage({ admissions, setAdmissions }) {
         </table>
       </div>
 
+      {admissionOpen && (
+        <div className="patient-details-overlay ipd-admission-overlay" role="dialog" aria-modal="true" aria-label="Add Patient">
+          <div className="patient-details-header ipd-admission-header">
+            <h3>Add Patient</h3>
+            <div className="ipd-admission-header-right">
+              <div className="ipd-header-search-wrap">
+                <label className="ipd-header-search">
+                  <SearchIcon />
+                  <input
+                    type="text"
+                    value={admissionPatientQuery}
+                    onChange={(e) => { setAdmissionPatientQuery(e.target.value); setAdmissionDirty(true); }}
+                    placeholder="Search patient by name or ID..."
+                    aria-label="Search patient by name or ID"
+                  />
+                </label>
+                {admissionPatientQuery.trim() && (
+                  <div className="ipd-header-search-results" role="listbox" aria-label="Patient search results">
+                    {patientSearchResults.length > 0 ? patientSearchResults.map((patient) => {
+                      const alreadyAdmitted = currentAdmissionIds.has(patient.id);
+                      return (
+                        <button
+                          key={patient.id}
+                          type="button"
+                          className={`ipd-header-search-item ${alreadyAdmitted ? 'is-blocked' : ''}`}
+                          onClick={() => selectPatientForAdmission(patient)}
+                          disabled={alreadyAdmitted}
+                          title={alreadyAdmitted ? 'Patient is already admitted' : `Select ${patient.name}`}
+                        >
+                          <span className="ipd-header-search-name">{patient.name} <span className="ipd-header-search-id">({patient.id})</span></span>
+                          <span className="ipd-header-search-meta">{patient.phone}{alreadyAdmitted ? ' · Already admitted' : ''}</span>
+                        </button>
+                      );
+                    }) : (
+                      <div className="ipd-header-search-empty">No patient found.</div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <button type="button" className="ipd-header-btn ipd-header-btn--primary" onClick={openNewPatient}>
+                <PlusIcon />
+                <span>New Patient</span>
+              </button>
+              <button type="button" className="ipd-header-btn" onClick={closeAdmission}>
+                <CloseIcon />
+                <span>Close</span>
+              </button>
+            </div>
+          </div>
+
+          <form className="ipd-admission-form" onSubmit={handleAdmissionSave} noValidate>
+            <div className="ipd-admission-body">
+              <div className="ipd-admission-left">
+                <section className="ipd-panel" aria-label="Patient details">
+                  <div className="ipd-panel-head">
+                    <h4>Patient Details</h4>
+                    {selectedPatientDisplay && <span className="ipd-selected-badge">Selected: {selectedPatientDisplay.name} ({selectedPatientDisplay.id})</span>}
+                  </div>
+                  {admissionErrors.patientId && <p className="ipd-inline-error">{admissionErrors.patientId}</p>}
+                  <div className="ipd-patient-card">
+                    <div className="ipd-patient-card-top">
+                      <span className="ipd-patient-avatar">
+                        {selectedPatientDisplay?.photo ? <img src={selectedPatientDisplay.photo} alt="" /> : getInitials(selectedPatientDisplay?.name || '')}
+                      </span>
+                      <div className="ipd-patient-card-name">
+                        <strong>{selectedPatientDisplay?.name || 'No patient selected'}</strong>
+                        <span>{selectedPatientDisplay?.id || 'Search and select a patient from the header'}</span>
+                      </div>
+                    </div>
+                    <div className="ipd-patient-fields">
+                      {[
+                        ['Guardian', selectedPatientDisplay?.guardian],
+                        ['Gender', selectedPatientDisplay?.gender],
+                        ['Blood Group', selectedPatientDisplay?.bloodGroup],
+                        ['Marital Status', selectedPatientDisplay?.maritalStatus],
+                        ['Age', selectedPatientDisplay?.age],
+                        ['Phone', selectedPatientDisplay?.phone],
+                        ['Email', selectedPatientDisplay?.email],
+                        ['Address', selectedPatientDisplay?.address],
+                        ['TPA', selectedPatientDisplay?.tpa],
+                        ['TPA ID', selectedPatientDisplay?.tpaId],
+                        ['TPA Validity', selectedPatientDisplay?.tpaValidity],
+                        ['National ID', selectedPatientDisplay?.nationalId],
+                        ['Allergies', selectedPatientDisplay?.allergies],
+                        ['Remarks', selectedPatientDisplay?.remarks],
+                      ].map(([label, value]) => (
+                        <div className="ipd-patient-field" key={label}>
+                          <span>{label}</span>
+                          <strong>{display(value)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                <section className="ipd-panel" aria-label="Symptoms">
+                  <div className="ipd-panel-head">
+                    <h4>Symptoms</h4>
+                  </div>
+                  <div className="ipd-form-grid ipd-form-grid--2">
+                    <label className="ipd-field">
+                      <span>Type</span>
+                      <select value={admissionForm.symptomType} onChange={(e) => updateAdmission({ symptomType: e.target.value })}>
+                        <option value="">Select type</option>
+                        {IPD_SYMPTOM_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Title</span>
+                      <input type="text" value={admissionForm.symptomTitle} onChange={(e) => updateAdmission({ symptomTitle: e.target.value })} placeholder="Symptom title" />
+                    </label>
+                    <label className="ipd-field ipd-field--full">
+                      <span>Description</span>
+                      <textarea value={admissionForm.symptomDescription} onChange={(e) => updateAdmission({ symptomDescription: e.target.value })} placeholder="Describe symptoms" rows={3} />
+                    </label>
+                    <label className="ipd-field">
+                      <span>ICD-10 Group</span>
+                      <select
+                        value={admissionForm.icd10Group}
+                        onChange={(e) => updateAdmission({ icd10Group: e.target.value, icd10Diagnosis: '' })}
+                      >
+                        <option value="">Select ICD-10 group</option>
+                        {IPD_ICD10_GROUPS.map((g) => <option key={g.code} value={g.code}>{g.code} - {g.label}</option>)}
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>ICD-10 Diagnosis</span>
+                      <select
+                        value={admissionForm.icd10Diagnosis}
+                        onChange={(e) => updateAdmission({ icd10Diagnosis: e.target.value })}
+                        disabled={!admissionForm.icd10Group}
+                      >
+                        <option value="">{admissionForm.icd10Group ? 'Select diagnosis' : 'Select ICD-10 group first'}</option>
+                        {(IPD_ICD10_DIAGNOSES[admissionForm.icd10Group] || []).map((d) => <option key={d} value={d}>{d}</option>)}
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Note</span>
+                      <input type="text" value={admissionForm.note} onChange={(e) => updateAdmission({ note: e.target.value })} placeholder="Note" />
+                    </label>
+                    <label className="ipd-field">
+                      <span>Previous Medical Issue</span>
+                      <input type="text" value={admissionForm.previousMedicalIssue} onChange={(e) => updateAdmission({ previousMedicalIssue: e.target.value })} placeholder="e.g. Diabetes, hypertension" />
+                    </label>
+                  </div>
+                </section>
+              </div>
+
+              <div className="ipd-admission-right">
+                <section className="ipd-panel" aria-label="Admission">
+                  <div className="ipd-panel-head">
+                    <h4>Admission</h4>
+                  </div>
+                  <div className="ipd-form-grid ipd-form-grid--1">
+                    <label className="ipd-field">
+                      <span>Admission Date <span className="ipd-req">*</span></span>
+                      <input type="date" value={admissionForm.admissionDate} onChange={(e) => updateAdmission({ admissionDate: e.target.value })} />
+                      {admissionErrors.admissionDate && <em className="ipd-error">{admissionErrors.admissionDate}</em>}
+                    </label>
+                    <label className="ipd-field">
+                      <span>Case</span>
+                      <input type="text" value={getNextIpdMeta(admissions).caseId} readOnly aria-label="Case ID (auto)" />
+                    </label>
+                    <label className="ipd-field">
+                      <span>TPA</span>
+                      <input type="text" value={admissionForm.tpa} onChange={(e) => updateAdmission({ tpa: e.target.value })} placeholder="TPA provider" />
+                    </label>
+                    <label className="ipd-field">
+                      <span>Casualty</span>
+                      <select value={admissionForm.casualty} onChange={(e) => updateAdmission({ casualty: e.target.value })}>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Old Patient</span>
+                      <select value={admissionForm.oldPatient} onChange={(e) => updateAdmission({ oldPatient: e.target.value })}>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Credit Limit (₹) <span className="ipd-req">*</span></span>
+                      <input type="number" min="0" step="0.01" value={admissionForm.creditLimit} onChange={(e) => updateAdmission({ creditLimit: e.target.value })} placeholder="20000" />
+                      {admissionErrors.creditLimit && <em className="ipd-error">{admissionErrors.creditLimit}</em>}
+                    </label>
+                    <label className="ipd-field">
+                      <span>Reference</span>
+                      <input type="text" value={admissionForm.reference} onChange={(e) => updateAdmission({ reference: e.target.value })} placeholder="Reference" />
+                    </label>
+                  </div>
+                </section>
+
+                <section className="ipd-panel" aria-label="Doctor and Bed">
+                  <div className="ipd-panel-head">
+                    <h4>Doctor and Bed</h4>
+                  </div>
+                  <div className="ipd-form-grid ipd-form-grid--1">
+                    <label className="ipd-field">
+                      <span>Consultant Doctor <span className="ipd-req">*</span></span>
+                      <select value={admissionForm.doctor} onChange={(e) => updateAdmission({ doctor: e.target.value })}>
+                        <option value="">Select consultant doctor</option>
+                        {IPD_CONSULTANT_DOCTORS.map((doctor) => <option key={doctor} value={doctor}>{doctor}</option>)}
+                      </select>
+                      {admissionErrors.doctor && <em className="ipd-error">{admissionErrors.doctor}</em>}
+                    </label>
+                    <label className="ipd-field">
+                      <span>Bed Group</span>
+                      <select
+                        value={admissionForm.bedGroup}
+                        onChange={(e) => updateAdmission({ bedGroup: e.target.value, bedNumber: '' })}
+                      >
+                        <option value="">Select bed group</option>
+                        {IPD_BED_GROUPS.map((group) => <option key={group.name} value={group.name}>{group.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Bed Number <span className="ipd-req">*</span></span>
+                      <select
+                        value={admissionForm.bedNumber}
+                        onChange={(e) => updateAdmission({ bedNumber: e.target.value })}
+                        disabled={!admissionForm.bedGroup}
+                      >
+                        <option value="">{admissionForm.bedGroup ? 'Select bed number' : 'Select bed group first'}</option>
+                        {freeBedsForGroup.map((bed) => <option key={bed} value={bed}>{bed}</option>)}
+                      </select>
+                      {admissionForm.bedGroup && freeBedsForGroup.length === 0 && (
+                        <span className="ipd-muted">No free beds in this group.</span>
+                      )}
+                      {admissionErrors.bedNumber && <em className="ipd-error">{admissionErrors.bedNumber}</em>}
+                    </label>
+                    <label className="ipd-field">
+                      <span>Live Consultation</span>
+                      <select value={admissionForm.liveConsultation} onChange={(e) => updateAdmission({ liveConsultation: e.target.value })}>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </label>
+                    <label className="ipd-field">
+                      <span>Is For Antenatal</span>
+                      <select
+                        value={admissionForm.isAntenatal}
+                        onChange={(e) => updateAdmission({ isAntenatal: e.target.value })}
+                        disabled={!isFemale}
+                      >
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                      {!isFemale && selectedPatient && <span className="ipd-muted">Available for female patients only.</span>}
+                    </label>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <div className="ipd-admission-footer">
+              <button type="button" className="patients-btn patients-btn--secondary" onClick={closeAdmission}>Cancel</button>
+              <button type="submit" className="patients-btn patients-btn--blue">Save</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {newPatientOpen && (
+        <NewPatientModal
+          form={newPatientForm}
+          setForm={setNewPatientForm}
+          errors={newPatientErrors}
+          onClose={closeNewPatient}
+          onSave={handleNewPatientSave}
+        />
+      )}
+
       {detailsAdmission && (
         <IpdDetailsOverlay
           admission={detailsAdmission}
           onClose={() => setDetailsIpdNo(null)}
           onRequestDischarge={() => setConfirmDischarge(detailsAdmission)}
+          patientExtraInfo={patientExtraInfo}
         />
       )}
 
@@ -748,149 +1410,9 @@ function IpdPage({ admissions, setAdmissions }) {
           </div>
         </div>
       )}
-
-      {addOpen && (
-        <div className="patients-modal-backdrop" onClick={() => setAddOpen(false)}>
-          <div
-            className="patients-modal patients-modal--form ipd-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Add IPD patient"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="patients-modal-header">
-              <h4>Add Patient (IPD Admission)</h4>
-              <button type="button" className="patients-modal-close" aria-label="Close" onClick={() => setAddOpen(false)}><CloseIcon /></button>
-            </div>
-            <form onSubmit={handleFormSubmit} noValidate>
-              <div className="patients-form-grid">
-                <label className="patients-form-full">
-                  <span>Patient (Search Existing)</span>
-                  <input
-                    type="text"
-                    value={patientQuery}
-                    placeholder="Search by patient name, ID or phone..."
-                    aria-label="Search existing patient"
-                    onChange={(event) => setPatientQuery(event.target.value)}
-                  />
-                  {selectedFormPatient && (
-                    <span className="ipd-selected-line">
-                      Selected: {selectedFormPatient.name} ({selectedFormPatient.id})
-                    </span>
-                  )}
-                  <span className="ipd-form-hint">Only patients without a current IPD admission are listed.</span>
-                  <div className="ipd-picker-box" role="listbox" aria-label="Available patients">
-                    {filteredPatientOptions.length > 0 ? filteredPatientOptions.map((patient) => (
-                      <button
-                        key={patient.id}
-                        type="button"
-                        role="option"
-                        aria-selected={form.patientId === patient.id}
-                        className={`ipd-picker-option ${form.patientId === patient.id ? 'is-selected' : ''}`}
-                        onClick={() => selectFormPatient(patient.id)}
-                      >
-                        <strong>{patient.name} ({patient.id})</strong>
-                        <span>{patient.gender} · {patient.phone}</span>
-                      </button>
-                    )) : (
-                      <p className="ipd-picker-empty">No available patients match your search.</p>
-                    )}
-                  </div>
-                  {formErrors.patientId && <em>{formErrors.patientId}</em>}
-                </label>
-
-                <label>
-                  <span>IPD No (Auto)</span>
-                  <input value={nextMeta.ipdNo} readOnly aria-label="Generated IPD No" />
-                </label>
-                <label>
-                  <span>Case ID (Auto)</span>
-                  <input value={nextMeta.caseId} readOnly aria-label="Generated Case ID" />
-                </label>
-
-                <label>
-                  <span>Consultant Doctor</span>
-                  <select
-                    value={form.doctor}
-                    onChange={(event) => setForm({ ...form, doctor: event.target.value })}
-                  >
-                    <option value="">Select consultant doctor</option>
-                    {IPD_CONSULTANT_DOCTORS.map((doctor) => (
-                      <option key={doctor} value={doctor}>{doctor}</option>
-                    ))}
-                  </select>
-                  {formErrors.doctor && <em>{formErrors.doctor}</em>}
-                </label>
-
-                <label>
-                  <span>Bed (Free Beds Only)</span>
-                  <select
-                    value={form.bed}
-                    aria-label="Select free bed"
-                    onChange={(event) => setForm({ ...form, bed: event.target.value })}
-                  >
-                    <option value="">Select free bed</option>
-                    {freeBeds.map((bed) => (
-                      <option key={bed} value={bed}>{bed}</option>
-                    ))}
-                  </select>
-                  {formErrors.bed && <em>{formErrors.bed}</em>}
-                </label>
-
-                <label>
-                  <span>Admission Date</span>
-                  <input
-                    type="date"
-                    value={form.admissionDate}
-                    onChange={(event) => setForm({ ...form, admissionDate: event.target.value })}
-                  />
-                  {formErrors.admissionDate && <em>{formErrors.admissionDate}</em>}
-                </label>
-
-                <label>
-                  <span>Is Antenatal</span>
-                  <select
-                    value={form.isAntenatal}
-                    onChange={(event) => setForm({ ...form, isAntenatal: event.target.value })}
-                  >
-                    <option value="No">No</option>
-                    <option value="Yes">Yes</option>
-                  </select>
-                </label>
-
-                <label>
-                  <span>Credit Limit (₹)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="50000"
-                    value={form.creditLimit}
-                    onChange={(event) => setForm({ ...form, creditLimit: event.target.value })}
-                  />
-                  {formErrors.creditLimit && <em>{formErrors.creditLimit}</em>}
-                </label>
-
-                <label className="patients-form-full">
-                  <span>Previous Medical Issue</span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Diabetes, hypertension, none..."
-                    value={form.previousMedicalIssue}
-                    onChange={(event) => setForm({ ...form, previousMedicalIssue: event.target.value })}
-                  />
-                </label>
-              </div>
-              <div className="patients-modal-footer">
-                <button type="button" className="patients-btn patients-btn--secondary" onClick={() => setAddOpen(false)}>Cancel</button>
-                <button type="submit" className="patients-btn patients-btn--blue">Add Patient</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
 export default IpdPage;
+

@@ -225,7 +225,54 @@ export const IPD_CONSULTANT_DOCTORS = [
   'Dr. Sameer Phadke',
   'Dr. Anil Pawar',
   'Dr. Meera Iyer',
+  'Dr. Asha Patil',
+  'Dr. Vikram Singh',
 ];
+
+export const IPD_BED_GROUPS = [
+  { name: 'General Ward - Ground Floor', beds: ['B-042'] },
+  { name: 'General Ward - Floor 1', beds: ['B-101', 'B-102', 'B-105', 'B-108', 'B-110', 'B-112', 'B-115', 'B-118', 'B-120', 'B-122'] },
+  { name: 'General Ward - Floor 2', beds: ['B-204', 'B-210', 'B-215', 'B-220', 'B-225'] },
+  { name: 'General Ward - Floor 3', beds: ['B-301', 'B-305', 'B-310', 'B-312'] },
+  { name: 'ICU', beds: ['ICU-01', 'ICU-02', 'ICU-03', 'ICU-05', 'ICU-06', 'ICU-08'] },
+];
+
+export const IPD_SYMPTOM_TYPES = [
+  'General',
+  'Respiratory',
+  'Cardiac',
+  'Gastrointestinal',
+  'Neurological',
+  'Musculoskeletal',
+  'Dermatological',
+  'Other',
+];
+
+export const IPD_ICD10_GROUPS = [
+  { code: 'A00-B99', label: 'Certain infectious and parasitic diseases' },
+  { code: 'E00-E89', label: 'Endocrine, nutritional and metabolic diseases' },
+  { code: 'I00-I99', label: 'Diseases of the circulatory system' },
+  { code: 'J00-J99', label: 'Diseases of the respiratory system' },
+  { code: 'K00-K95', label: 'Diseases of the digestive system' },
+  { code: 'M00-M99', label: 'Diseases of the musculoskeletal system' },
+  { code: 'N00-N99', label: 'Diseases of the genitourinary system' },
+  { code: 'O00-O9A', label: 'Pregnancy, childbirth and the puerperium' },
+  { code: 'R00-R99', label: 'Symptoms, signs and abnormal clinical findings' },
+  { code: 'S00-T88', label: 'Injury, poisoning and other external causes' },
+];
+
+export const IPD_ICD10_DIAGNOSES = {
+  'A00-B99': ['A09 - Infectious gastroenteritis and colitis', 'A15 - Respiratory tuberculosis', 'B34 - Viral infection, unspecified'],
+  'E00-E89': ['E11 - Type 2 diabetes mellitus', 'E78 - Disorders of lipoprotein metabolism', 'E03 - Hypothyroidism'],
+  'I00-I99': ['I10 - Essential (primary) hypertension', 'I20 - Angina pectoris', 'I25 - Chronic ischaemic heart disease'],
+  'J00-J99': ['J06 - Acute upper respiratory infection', 'J18 - Pneumonia, unspecified organism', 'J45 - Asthma'],
+  'K00-K95': ['K21 - Gastro-oesophageal reflux disease', 'K35 - Acute appendicitis', 'K80 - Cholelithiasis'],
+  'M00-M99': ['M54 - Dorsalgia', 'M17 - Osteoarthritis of knee', 'M79 - Other soft tissue disorders'],
+  'N00-N99': ['N39 - Other disorders of urinary system', 'N18 - Chronic kidney disease', 'N20 - Calculus of kidney and ureter'],
+  'O00-O9A': ['O14 - Pre-eclampsia', 'O24 - Diabetes mellitus in pregnancy', 'O80 - Single spontaneous delivery'],
+  'R00-R99': ['R50 - Fever of other and unknown origin', 'R10 - Abdominal and pelvic pain', 'R07 - Pain in throat and chest'],
+  'S00-T88': ['S06 - Intracranial injury', 'S52 - Fracture of forearm', 'T14 - Injury of unspecified body region'],
+};
 
 const existingIpdMeta = {
   'IPD-5402': { generatedBy: 'Admin', isAntenatal: 'No', creditLimit: 35000 },
@@ -292,6 +339,23 @@ export function getFreeBeds(admissions) {
     admissions.filter((item) => !item.dischargeDate).map((item) => item.bed),
   );
   return IPD_BEDS.filter((bed) => !occupiedBeds.has(bed));
+}
+
+export function getFreeBedsByGroup(admissions, groupName) {
+  const group = IPD_BED_GROUPS.find((item) => item.name === groupName);
+  if (!group) return [];
+  const occupiedBeds = new Set(
+    admissions.filter((item) => !item.dischargeDate).map((item) => item.bed),
+  );
+  return group.beds.filter((bed) => !occupiedBeds.has(bed));
+}
+
+export function getNextPatientId(patients) {
+  const maxId = patients.reduce((max, patient) => {
+    const numeric = Number(String(patient.id || '').replace(/\D/g, ''));
+    return Number.isFinite(numeric) && numeric > max ? numeric : max;
+  }, 1000);
+  return `PAT-${maxId + 1}`;
 }
 
 export function getNextIpdMeta(admissions) {

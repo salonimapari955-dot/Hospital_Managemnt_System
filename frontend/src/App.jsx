@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import SuperAdminDashboard from './components/SuperAdminDashboard';
 import AppointmentManagement from './components/AppointmentManagement';
 import PatientsPage from './components/PatientsPage';
 import IpdPage from './components/IpdPage';
-import { ipdAdmissionsSampleData } from './components/patientReportsSampleData';
+import { ipdAdmissionsSampleData, patientExtraInfoSampleData } from './components/patientReportsSampleData';
+import { patientsSampleData } from './components/patientsSampleData';
 import { apiClient } from './api/client';
 import './App.css';
 
@@ -27,6 +28,8 @@ function getActiveItemFromHash() {
 function App() {
   const [activeItem, setActiveItem] = useState(getActiveItemFromHash);
   const [ipdAdmissions, setIpdAdmissions] = useState(ipdAdmissionsSampleData);
+  const [patients, setPatients] = useState(patientsSampleData);
+  const [patientExtraInfo, setPatientExtraInfo] = useState(patientExtraInfoSampleData);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -73,13 +76,30 @@ function App() {
 
   const renderActivePage = () => {
     if (activeItem === 'patients') {
-      return <PatientsPage ipdAdmissions={ipdAdmissions} />;
+      return (
+        <PatientsPage
+          ipdAdmissions={ipdAdmissions}
+          patients={patients}
+          setPatients={setPatients}
+          patientExtraInfo={patientExtraInfo}
+          setPatientExtraInfo={setPatientExtraInfo}
+        />
+      );
     }
     if (activeItem === 'appointments') {
       return <AppointmentManagement />;
     }
     if (activeItem === 'ipd') {
-      return <IpdPage admissions={ipdAdmissions} setAdmissions={setIpdAdmissions} />;
+      return (
+        <IpdPage
+          admissions={ipdAdmissions}
+          setAdmissions={setIpdAdmissions}
+          patients={patients}
+          setPatients={setPatients}
+          patientExtraInfo={patientExtraInfo}
+          setPatientExtraInfo={setPatientExtraInfo}
+        />
+      );
     }
     return <SuperAdminDashboard />;
   };
