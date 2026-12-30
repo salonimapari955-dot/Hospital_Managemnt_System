@@ -27,7 +27,7 @@ const notifications = [
   { id: 3, title: 'Bed B-204 marked available', time: '35 min ago' },
 ];
 
-function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'Dashboard' }) {
+function DashboardHeader({ searchValue, onSearchChange, onNewPatient, newButtonLabel = 'New Patient', title = 'Dashboard' }) {
   const [openMenu, setOpenMenu] = useState(null);
   const headerRef = useRef(null);
 
@@ -135,9 +135,11 @@ function DashboardHeader({ searchValue, onSearchChange, onNewPatient, title = 'D
             )}
           </div>
 
-          <button type="button" className="btn-new-patient" onClick={onNewPatient}>
-            New Patient
-          </button>
+          {onNewPatient && (
+            <button type="button" className="btn-new-patient" onClick={onNewPatient}>
+              {newButtonLabel}
+            </button>
+          )}
         </div>
       </div>
     </header>
